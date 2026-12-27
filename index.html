@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Savings Challenge Tracker</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+<style>
+:root, body[data-theme="mint"] {
+  --primary:#2BAE8C; --primary-dark:#1E8A6E; --primary-soft:#E6F6F1;
+  --secondary:#F08FA8; --secondary-dark:#D0647F; --secondary-soft:#FDEEF2;
+  --bg:#F6FAF8; --surface:#FFFFFF; --surface-2:#EEF5F2; --text:#22332D; --muted:#6A7D76; --border:#DDE9E4;
+  --good:#2E9E6B; --good-soft:#E6F5EC; --warn:#D98A1E; --warn-soft:#FDF3E2; --bad:#D64550; --bad-soft:#FBE9EB;
+  --hero-a:#2BAE8C; --hero-b:#1D6F78;
+  --shadow:0 2px 12px rgba(43,174,140,.10); --shadow-lg:0 8px 30px rgba(43,174,140,.18);
+}
+body[data-theme="peach"] {
+  --primary:#EE8A5B; --primary-dark:#D06A3B; --primary-soft:#FDF0E9;
+  --secondary:#4A9BC7; --secondary-dark:#2F7AA3; --secondary-soft:#E8F3FA;
+  --bg:#FCF8F5; --surface:#FFFFFF; --surface-2:#F6EEE8; --text:#33271F; --muted:#85736A; --border:#EEE2D9;
+  --hero-a:#EE8A5B; --hero-b:#C2577A;
+  --shadow:0 2px 12px rgba(238,138,91,.10); --shadow-lg:0 8px 30px rgba(238,138,91,.18);
+}
+body[data-theme="lilac"] {
+  --primary:#8A6FD1; --primary-dark:#6D52B5; --primary-soft:#F2EEFB;
+  --secondary:#E8A93A; --secondary-dark:#C2851A; --secondary-soft:#FCF3E1;
+  --bg:#F9F7FD; --surface:#FFFFFF; --surface-2:#F1EDF9; --text:#2B2540; --muted:#857D9A; --border:#E6E0F2;
+  --hero-a:#8A6FD1; --hero-b:#4E7FCB;
+  --shadow:0 2px 12px rgba(138,111,209,.10); --shadow-lg:0 8px 30px rgba(138,111,209,.18);
+}
+body[data-theme="dark"] {
+  --primary:#4FD1A8; --primary-dark:#2BAE8C; --primary-soft:#19332B;
+  --secondary:#F59AB2; --secondary-dark:#F08FA8; --secondary-soft:#3A2129;
+  --bg:#14181B; --surface:#1E2427; --surface-2:#263036; --text:#ECF1EF; --muted:#9AA9A3; --border:#2F3A3F;
+  --good:#5CC795; --good-soft:#1C3328; --warn:#F2B35B; --warn-soft:#3A2E1A; --bad:#F07480; --bad-soft:#3A1F23;
+  --hero-a:#1E7F66; --hero-b:#1B4F57;
+  --shadow:0 2px 12px rgba(0,0,0,.35); --shadow-lg:0 8px 30px rgba(0,0,0,.45);
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+html { -webkit-text-size-adjust:100%; }
+body { font-family: ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  background:var(--bg); color:var(--text); font-size:15px; line-height:1.45; min-height:100vh; overflow-x:hidden; }
+h1,h2,h3 { font-weight:700; letter-spacing:-.01em; }
+button, input, select, textarea { font:inherit; color:inherit; }
+button { cursor:pointer; }
+.hidden { display:none !important; }
+
+/* ---------- Gate ---------- */
+#gate { position:fixed; inset:0; z-index:500; display:flex; align-items:center; justify-content:center; padding:20px;
+  background:linear-gradient(135deg,var(--hero-a),var(--hero-b)); }
+.gate-card { background:var(--surface); border-radius:20px; padding:32px 28px; width:100%; max-width:400px; text-align:center; box-shadow:var(--shadow-lg); }
+.gate-card .emoji { font-size:44px; }
+.gate-card h1 { margin:8px 0 4px; font-size:24px; }
+.gate-card p { color:var(--muted); font-size:14px; margin-bottom:18px; }
+.gate-card input { width:100%; padding:13px 14px; border:1.5px solid var(--border); border-radius:10px; background:var(--bg); text-align:center; letter-spacing:.15em; font-size:17px; text-transform:uppercase; }
+.gate-card input:focus { outline:none; border-color:var(--primary); }
+.gate-err { color:var(--bad); font-size:13px; min-height:20px; margin-top:8px; }
+body.locked #app, body.locked .fab { display:none; }
+
+/* ---------- Layout ---------- */
+#sidebar { position:fixed; top:0; left:0; bottom:0; width:248px; background:var(--surface); border-right:1px solid var(--border);
+  display:flex; flex-direction:column; z-index:60; transition:transform .25s ease; }
+.brand { padding:20px 20px 14px; display:flex; align-items:center; gap:10px; }
+.brand .logo { width:40px; height:40px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:21px;
+  background:linear-gradient(135deg,var(--primary),var(--secondary)); }
+.brand b { display:block; font-size:16px; }
+.brand small { color:var(--muted); font-size:12px; }
+.nav { flex:1; overflow-y:auto; padding:6px 10px; }
+.nav button { width:100%; display:flex; align-items:center; gap:12px; padding:11px 12px; min-height:44px; border:none; background:none; border-radius:10px;
+  text-align:left; color:var(--muted); font-weight:600; font-size:14.5px; margin-bottom:2px; }
+.nav button .ico { width:22px; text-align:center; font-size:17px; }
+.nav button:hover { background:var(--surface-2); color:var(--text); }
+.nav button.active { background:var(--primary-soft); color:var(--primary-dark); }
+body[data-theme="dark"] .nav button.active { color:var(--primary); }
+.nav .badge { margin-left:auto; background:var(--primary); color:#fff; font-size:11px; padding:1px 7px; border-radius:20px; }
+.side-actions { border-top:1px solid var(--border); padding:10px; display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.side-actions button { border:1px solid var(--border); background:var(--bg); border-radius:10px; padding:9px 6px; font-size:12.5px; font-weight:600; color:var(--muted); min-height:44px; }
+.side-actions button:hover { color:var(--primary); border-color:var(--primary); }
+#overlay { position:fixed; inset:0; background:rgba(0,0,0,.35); z-index:55; display:none; }
+#main { margin-left:248px; min-height:100vh; }
+.topbar { position:sticky; top:0; z-index:40; background:var(--bg); padding:14px 28px; display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--border); }
+.topbar h2 { font-size:20px; }
+.topbar .sub { color:var(--muted); font-size:13px; }
+.topbar .spacer { flex:1; }
+#hamburger { display:none; border:none; background:var(--surface); border:1px solid var(--border); width:44px; height:44px; border-radius:10px; font-size:20px; }
+.content { padding:24px 28px 110px; max-width:1180px; }
+.panel { display:none; }
+.panel.active { display:block; animation:fadeUp .25s ease; }
+@keyframes fadeUp { from { opacity:0; transform:translateY(8px);} to { opacity:1; transform:none; } }
+
+/* ---------- Components ---------- */
+.card { background:var(--surface); border:1.5px solid var(--border); border-radius:14px; padding:18px; box-shadow:var(--shadow); transition:transform .15s, box-shadow .15s; }
+.card:hover { box-shadow:var(--shadow-lg); }
+.card h3 { font-size:15.5px; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+.card h3 .right { margin-left:auto; font-weight:500; font-size:13px; color:var(--muted); }
+.grid { display:grid; gap:16px; }
+.grid > * { min-width:0; }
+.g2 { grid-template-columns:1fr 1fr; } .g3 { grid-template-columns:repeat(3,1fr); } .g4 { grid-template-columns:repeat(4,1fr); }
+.mb { margin-bottom:16px; }
+.stat .label { font-size:11.5px; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); font-weight:700; }
+.stat .value { font-size:24px; font-weight:800; margin-top:4px; }
+.stat .note { font-size:12.5px; color:var(--muted); margin-top:2px; }
+.accent { width:34px; height:4px; border-radius:3px; margin-bottom:10px; }
+.btn { border:none; border-radius:50px; padding:10px 18px; font-weight:700; font-size:14px; background:var(--primary); color:#fff; min-height:44px;
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; transition:transform .12s, background .15s; }
+.btn:hover { background:var(--primary-dark); transform:translateY(-1px); }
+.btn.sec { background:var(--secondary); } .btn.sec:hover { background:var(--secondary-dark); }
+.btn.ghost { background:transparent; color:var(--primary); border:1.5px solid var(--primary); }
+.btn.ghost:hover { background:var(--primary-soft); }
+.btn.danger { background:var(--bad); }
+.btn.sm { padding:6px 14px; min-height:36px; font-size:13px; }
+.btn-row { display:flex; gap:8px; flex-wrap:wrap; }
+.icon-btn { border:none; background:none; color:var(--muted); width:36px; height:36px; border-radius:8px; font-size:15px; }
+.icon-btn:hover { background:var(--surface-2); color:var(--text); }
+.pill { display:inline-block; font-size:11.5px; font-weight:700; padding:2px 9px; border-radius:20px; background:var(--surface-2); color:var(--muted); }
+.pill.good { background:var(--good-soft); color:var(--good); } .pill.warn { background:var(--warn-soft); color:var(--warn); }
+.pill.bad { background:var(--bad-soft); color:var(--bad); } .pill.pri { background:var(--primary-soft); color:var(--primary-dark); }
+.pill.sec { background:var(--secondary-soft); color:var(--secondary-dark); }
+body[data-theme="dark"] .pill.pri { color:var(--primary); } body[data-theme="dark"] .pill.sec { color:var(--secondary); }
+.muted { color:var(--muted); } .small { font-size:12.5px; }
+.good-t { color:var(--good); } .bad-t { color:var(--bad); } .warn-t { color:var(--warn); }
+.bar { height:9px; border-radius:20px; background:var(--surface-2); overflow:hidden; }
+.bar > span { display:block; height:100%; border-radius:20px; background:var(--secondary); transition:width .5s ease; }
+.list { list-style:none; }
+.list li { display:flex; align-items:center; gap:10px; padding:10px 2px; border-bottom:1px solid var(--border); min-height:48px; }
+.list li:last-child { border-bottom:none; }
+.list .grow { flex:1; min-width:0; }
+.list .t { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.list .s { font-size:12.5px; color:var(--muted); }
+.list .amt { font-weight:700; white-space:nowrap; }
+.chk { width:26px; height:26px; border-radius:50%; border:2px solid var(--border); background:var(--surface); display:inline-flex; align-items:center; justify-content:center;
+  font-size:14px; color:transparent; flex-shrink:0; }
+.chk.on { background:var(--good); border-color:var(--good); color:#fff; }
+li.done .t, li.done .amt { text-decoration:line-through; opacity:.55; }
+li.set .t, li.set .amt, li.set .s { opacity:.6; }
+.empty { text-align:center; color:var(--muted); padding:22px 10px; font-size:14px; }
+.table-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+table { width:100%; border-collapse:collapse; font-size:14px; }
+th { text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); padding:9px 10px; background:var(--surface-2); white-space:nowrap; }
+td { padding:10px; border-bottom:1px solid var(--border); white-space:nowrap; }
+td.num, th.num { text-align:right; }
+tr:last-child td { border-bottom:none; }
+.field { display:flex; flex-direction:column; gap:5px; margin-bottom:12px; }
+.field label { font-size:12.5px; font-weight:700; color:var(--muted); }
+.field input, .field select, .field textarea, .inp { width:100%; padding:11px 12px; border:1.5px solid var(--border); border-radius:8px; background:var(--bg); min-height:44px; }
+.field input:focus, .field select:focus, .inp:focus, .field textarea:focus { outline:none; border-color:var(--secondary); }
+.row { display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; }
+.row > .field { flex:1; min-width:130px; }
+.chart-box { position:relative; height:260px; }
+.chart-box.sm { height:200px; }
+
+/* chips */
+.chips { display:flex; flex-wrap:wrap; gap:7px; }
+.chip { border:1.5px solid var(--border); background:var(--surface); border-radius:30px; padding:7px 12px; font-size:13.5px; font-weight:600; min-height:40px; }
+.chip.on { border-color:var(--primary); background:var(--primary-soft); color:var(--primary-dark); }
+body[data-theme="dark"] .chip.on { color:var(--primary); }
+.seg { display:inline-flex; border:1.5px solid var(--border); border-radius:30px; overflow:hidden; }
+.seg button { border:none; background:var(--surface); padding:8px 14px; font-weight:700; font-size:13px; color:var(--muted); min-height:40px; }
+.seg button.on { background:var(--secondary); color:#fff; }
+
+/* theme swatches */
+.swatches { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+.sw { border:2px solid var(--border); border-radius:12px; padding:10px; background:var(--surface); text-align:center; font-size:13px; font-weight:700; min-height:44px; }
+.sw.on { border-color:var(--primary); }
+.sw .dots { display:flex; justify-content:center; gap:4px; margin-bottom:6px; }
+.sw .dots i { width:16px; height:16px; border-radius:50%; display:block; }
+
+/* FAB */
+.fab { position:fixed; right:22px; bottom:22px; z-index:45; border:none; border-radius:50px; padding:15px 22px; font-weight:800; font-size:15px; color:#fff;
+  background:var(--primary); box-shadow:0 8px 24px rgba(0,0,0,.22); min-height:52px; }
+.fab:hover { background:var(--primary-dark); }
+
+/* Modal */
+.modal-bg { position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:300; display:flex; align-items:center; justify-content:center; padding:16px; }
+.modal { background:var(--surface); border-radius:18px; width:100%; max-width:480px; max-height:92vh; overflow-y:auto; padding:22px; box-shadow:var(--shadow-lg); animation:pop .18s ease; }
+@keyframes pop { from { transform:scale(.96); opacity:0; } to { transform:none; opacity:1; } }
+.modal h3 { font-size:19px; margin-bottom:6px; }
+.modal .lead { color:var(--muted); font-size:14px; margin-bottom:14px; }
+.modal .foot { display:flex; gap:8px; justify-content:flex-end; margin-top:16px; flex-wrap:wrap; }
+.big-amt { font-size:32px !important; font-weight:800; text-align:center; }
+.feat { list-style:none; margin:10px 0; }
+.feat li { padding:7px 0; display:flex; gap:10px; font-size:14.5px; }
+
+/* Toast */
+#toasts { position:fixed; right:22px; bottom:90px; z-index:400; display:flex; flex-direction:column; gap:8px; align-items:flex-end; }
+.toast { color:#fff; padding:11px 16px; border-radius:10px; font-weight:600; font-size:14px; box-shadow:var(--shadow-lg); animation:pop .2s ease; max-width:320px; }
+.toast.success { background:#2E9E6B; } .toast.error { background:#D64550; } .toast.warning { background:#D98A1E; } .toast.info { background:#3B7DD8; }
+
+.print-head, .print-foot { display:none; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1100px) { .g4 { grid-template-columns:1fr 1fr; } .g3 { grid-template-columns:1fr 1fr; } .g2 { grid-template-columns:1fr; } .hero { grid-template-columns:1fr; } .content { padding:20px 20px 110px; } .topbar { padding:12px 20px; } }
+@media (max-width: 767px) {
+  #sidebar { transform:translateX(-100%); box-shadow:var(--shadow-lg); }
+  body.nav-open #sidebar { transform:none; }
+  body.nav-open #overlay { display:block; }
+  #main { margin-left:0; }
+  #hamburger { display:inline-flex; align-items:center; justify-content:center; }
+  .topbar { padding:10px 14px; }
+  .topbar .sub { display:none; }
+  .content { padding:16px 14px 110px; }
+  .g2, .g3 { grid-template-columns:1fr; }
+  .hero { grid-template-columns:1fr; padding:22px 20px; }
+  .swatches { grid-template-columns:1fr 1fr; }
+  .fab { right:14px; bottom:14px; }
+  #toasts { right:14px; bottom:80px; left:14px; align-items:stretch; }
+  .toast { max-width:none; }
+}
+@media (max-width: 420px) { .g4 { grid-template-columns:1fr 1fr; } .stat .value { font-size:20px; } }
+
+/* ---------- Print ---------- */
+@media print {
+  #sidebar, .topbar, .fab, #toasts, #overlay, .no-print, .modal-bg, #gate, .btn, .icon-btn, .chk-btn { display:none !important; }
+  #main { margin-left:0 !important; }
+  body { background:#fff !important; color:#000; }
+  .content { padding:0; max-width:none; }
+  .card, .hero, .period-card { box-shadow:none !important; break-inside:avoid; }
+  .hero { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .print-head { display:flex; justify-content:space-between; border-bottom:2px solid #333; padding-bottom:8px; margin-bottom:16px; font-size:14px; }
+  .print-foot { display:block; position:fixed; bottom:0; left:0; right:0; text-align:center; font-size:11px; color:#555; }
+  .panel { display:none !important; } .panel.active { display:block !important; animation:none; }
+}
+/* ---------- Savings challenge extras ---------- */
+.hero { border-radius:20px; padding:26px 28px; color:#fff; background:linear-gradient(135deg,var(--hero-a),var(--hero-b)); box-shadow:var(--shadow-lg);
+  display:grid; grid-template-columns:1.4fr 1fr; gap:20px; align-items:center; }
+.hero .k { text-transform:uppercase; letter-spacing:.1em; font-size:12px; font-weight:700; opacity:.85; }
+.hero .big { font-size:clamp(40px,7vw,62px); font-weight:800; line-height:1.05; margin:6px 0; letter-spacing:-.02em; }
+.hero .big .c { font-size:.5em; opacity:.8; }
+.hero .line { font-size:16px; font-weight:600; }
+.hero .status { display:inline-block; margin-top:12px; background:rgba(255,255,255,.22); padding:5px 12px; border-radius:20px; font-size:13px; font-weight:700; margin-right:6px; }
+.hero-side { background:rgba(255,255,255,.14); border-radius:16px; padding:16px; }
+.hero-side .r { display:flex; justify-content:space-between; gap:10px; padding:5px 0; font-size:14px; }
+.hero-side .r b { font-weight:700; white-space:nowrap; }
+.wk-dots { display:flex; gap:4px; margin-top:14px; flex-wrap:wrap; }
+.wk-dots span { width:18px; height:18px; border-radius:5px; background:rgba(255,255,255,.22); }
+.wk-dots span.on { background:rgba(255,255,255,.85); }
+/* cell grid */
+.cells { display:grid; grid-template-columns:repeat(auto-fill,minmax(70px,1fr)); gap:8px; }
+.cells.tiny { grid-template-columns:repeat(auto-fill,minmax(46px,1fr)); gap:5px; }
+.cell { position:relative; border:2px solid var(--border); background:var(--surface); border-radius:12px; min-height:58px; padding:6px 4px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  font-weight:800; font-size:14.5px; color:var(--text); transition:transform .12s, background .2s, border-color .2s; line-height:1.15; }
+.cells.tiny .cell { min-height:44px; font-size:11.5px; border-radius:9px; padding:3px 2px; }
+.cell small { font-size:10.5px; font-weight:600; color:var(--muted); }
+.cells.tiny .cell small { font-size:9px; }
+.cell:hover { transform:translateY(-2px); border-color:var(--cc,var(--primary)); }
+.cell.on { background:var(--cc,var(--primary)); border-color:var(--cc,var(--primary)); color:#fff; }
+.cell.on small { color:rgba(255,255,255,.88); }
+.cell.on::after { content:'✓'; position:absolute; top:2px; right:6px; font-size:11px; }
+.cell.due { border-style:dashed; border-color:var(--cc,var(--primary)); box-shadow:0 0 0 3px var(--primary-soft); }
+.cell.late { border-color:var(--warn); }
+.cell.pick { animation:wiggle .5s ease 3; box-shadow:0 0 0 4px var(--secondary-soft); border-color:var(--secondary); }
+@keyframes wiggle { 0%,100% { transform:rotate(0);} 25% { transform:rotate(-4deg);} 75% { transform:rotate(4deg);} }
+/* challenge cards */
+.ch-card { display:flex; gap:14px; align-items:center; cursor:pointer; border-left:6px solid var(--cc,var(--primary)); text-align:left; width:100%; font:inherit; color:inherit; }
+.ring { --p:0; --cc:var(--primary); width:64px; height:64px; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center;
+  background:conic-gradient(var(--cc) calc(var(--p)*1%), var(--surface-2) 0); }
+.ring span { width:48px; height:48px; border-radius:50%; background:var(--surface); display:flex; align-items:center; justify-content:center; font-size:12.5px; font-weight:800; }
+.ring.lg { width:110px; height:110px; } .ring.lg span { width:84px; height:84px; font-size:20px; }
+.ch-card .nm { font-weight:800; font-size:15.5px; }
+.ch-head { display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+.ch-head .em { font-size:30px; width:56px; height:56px; border-radius:16px; display:flex; align-items:center; justify-content:center; background:var(--surface-2); }
+/* library */
+.lib { display:flex; flex-direction:column; gap:8px; }
+.lib .em { font-size:30px; }
+.lib .meta { display:flex; gap:6px; flex-wrap:wrap; }
+/* heatmap */
+.heat { display:grid; grid-template-rows:repeat(7,20px); grid-auto-flow:column; grid-auto-columns:20px; gap:5px; width:max-content; }
+.heat span { width:20px; height:20px; border-radius:5px; background:var(--surface-2); }
+.heat span.l1 { background:color-mix(in srgb, var(--primary) 30%, var(--surface-2)); }
+.heat span.l2 { background:color-mix(in srgb, var(--primary) 55%, var(--surface-2)); }
+.heat span.l3 { background:color-mix(in srgb, var(--primary) 80%, var(--surface-2)); }
+.heat span.l4 { background:var(--primary-dark); }
+.heat span.fut { background:transparent; }
+.legend { display:flex; gap:4px; align-items:center; font-size:12px; color:var(--muted); margin-top:8px; }
+.legend span { width:12px; height:12px; border-radius:3px; display:inline-block; }
+.dot { width:12px; height:12px; border-radius:50%; display:inline-block; flex-shrink:0; }
+.swatch-pick { display:flex; gap:8px; flex-wrap:wrap; }
+.swatch-pick button { width:34px; height:34px; border-radius:50%; border:3px solid transparent; }
+.swatch-pick button.on { border-color:var(--text); }
+.preview-total { background:var(--primary-soft); color:var(--primary-dark); border-radius:12px; padding:12px 14px; font-weight:700; margin:4px 0 12px; }
+body[data-theme="dark"] .preview-total { color:var(--primary); }
+#confetti { position:fixed; inset:0; pointer-events:none; z-index:450; overflow:hidden; }
+#confetti i { position:absolute; top:-12px; width:9px; height:14px; border-radius:2px; animation:fall 1.8s ease-in forwards; }
+@keyframes fall { to { transform:translateY(105vh) rotate(540deg); opacity:.7; } }
+@media (max-width: 1100px) { .hero { grid-template-columns:1fr; } }
+@media (max-width: 767px) { .hero { padding:22px 20px; } .cells { grid-template-columns:repeat(auto-fill,minmax(62px,1fr)); gap:6px; } .ring.lg { width:90px; height:90px; } .ring.lg span { width:68px; height:68px; font-size:17px; } }
+@media print { .cell { -webkit-print-color-adjust:exact; print-color-adjust:exact; } .cell.on { background:var(--cc) !important; } #confetti { display:none; } }
+</style>
+</head>
+<body data-theme="mint" class="locked">
+
+<div id="gate">
+  <div class="gate-card">
+    <div class="emoji">🐷</div>
+    <h1>Savings Challenge Tracker</h1>
+    <p>Enter the access code from your download PDF to open your tracker.</p>
+    <input id="gateInput" type="text" autocomplete="off" placeholder="Access code" aria-label="Access code">
+    <div class="gate-err" id="gateErr"></div>
+    <button type="button" class="btn" id="gateBtn" style="width:100%;margin-top:6px">Unlock my tracker</button>
+  </div>
+</div>
+
+<div id="app">
+  <aside id="sidebar">
+    <div class="brand"><div class="logo">🐷</div><div><b>Savings Challenges</b><small>Tap a box, watch it grow</small></div></div>
+    <nav class="nav" id="nav">
+      <button type="button" data-nav="today" class="active"><span class="ico">🌤️</span>Today<span class="badge hidden" id="dueBadge"></span></button>
+      <button type="button" data-nav="challenges"><span class="ico">🎯</span>My Challenges</button>
+      <button type="button" data-nav="library"><span class="ico">📚</span>Challenge Library</button>
+      <button type="button" data-nav="goals"><span class="ico">🏝️</span>Savings Goals</button>
+      <button type="button" data-nav="log"><span class="ico">🗓️</span>Deposit Log</button>
+      <button type="button" data-nav="insights"><span class="ico">📊</span>Insights</button>
+      <button type="button" data-nav="settings"><span class="ico">⚙️</span>Settings</button>
+    </nav>
+    <div class="side-actions">
+      <button type="button" data-act="backup">💾 Backup</button>
+      <button type="button" data-act="csvMenu">📄 Export CSV</button>
+      <button type="button" data-act="print">🖨️ Print / PDF</button>
+      <button type="button" data-nav="settings">⚙️ Settings</button>
+    </div>
+  </aside>
+  <div id="overlay" data-act="closeNav"></div>
+
+  <div id="main">
+    <div class="topbar">
+      <button type="button" id="hamburger" data-act="openNav" aria-label="Open menu">☰</button>
+      <div><h2 id="pageTitle">Today</h2><div class="sub" id="pageSub"></div></div>
+      <div class="spacer"></div>
+    </div>
+    <div class="content">
+      <div class="print-head"><b id="printTitle">Savings Challenge Tracker</b><span id="printDate"></span></div>
+      <section class="panel active" id="p-today" data-panel="today"></section>
+      <section class="panel" id="p-challenges" data-panel="challenges"></section>
+      <section class="panel" id="p-library" data-panel="library"></section>
+      <section class="panel" id="p-goals" data-panel="goals"></section>
+      <section class="panel" id="p-log" data-panel="log"></section>
+      <section class="panel" id="p-insights" data-panel="insights"></section>
+      <section class="panel" id="p-settings" data-panel="settings"></section>
+      <div class="print-foot">For Personal Use Only</div>
+    </div>
+  </div>
+</div>
+
+<button type="button" class="fab" data-act="quickAdd" id="fab">＋ Save</button>
+<div id="toasts"></div>
+<div id="confetti"></div>
+<div id="modalRoot"></div>
+<input type="file" id="importFile" accept=".json,application/json" class="hidden">
+
+<script>
+/* =========================================================
+   Savings Challenge Tracker
+   Single-file app · data stays in this browser (localStorage)
+   ========================================================= */
+var DB_KEY = 'savingschallenge_v1';
+var ACCESS_CODE = 'SS2027';
+var APP_VERSION = '1.0';
+var UNLOCK_KEY = DB_KEY + '_unlocked';
+var WELCOME_KEY = DB_KEY + '_welcome';
+/* ---------- helpers ---------- */
+function $(s, r) { return (r || document).querySelector(s); }
+function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function uid() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3); }
+function pad(n) { return (n < 10 ? '0' : '') + n; }
+function fmtD(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function parseD(s) { var p = String(s).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+function todayStr() { return fmtD(new Date()); }
+function addDays(d, n) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); return x; }
+function addDaysS(s, n) { return fmtD(addDays(parseD(s), n)); }
+function daysBetween(a, b) { return Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 86400000); }
+function daysBetweenS(a, b) { return daysBetween(parseD(a), parseD(b)); }
+function dayInMonth(y, m, day) { var last = new Date(y, m + 1, 0).getDate(); return new Date(y, m, Math.min(Math.max(1, day), last)); }
+function addMonthsKeepDay(d, n, day) { return dayInMonth(d.getFullYear(), d.getMonth() + n, day); }
+function num(v) { var n = parseFloat(v); return isFinite(n) ? n : 0; }
+function round2(n) { return Math.round(n * 100) / 100; }
+function fmtNum(n) { n = num(n); return Math.abs(n % 1) < 0.005 ? Math.round(n).toLocaleString('en-US') : n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function money(n, opts) {
+  n = num(n); var sym = state.settings.currency || '$';
+  var s = Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (opts && opts.whole) s = Math.round(Math.abs(n)).toLocaleString('en-US');
+  return (n < -0.004 ? '−' : (opts && opts.plus && n > 0 ? '+' : '')) + sym + s;
+}
+function niceDate(s, o) { if (!s) return ''; return parseD(s).toLocaleDateString(undefined, o || { weekday: 'short', day: 'numeric', month: 'short' }); }
+function shortDate(s) { return niceDate(s, { day: 'numeric', month: 'short' }); }
+function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
+/* ---------- toast & modal ---------- */
+function toast(msg, type) {
+  type = type || 'success';
+  var el = document.createElement('div'); el.className = 'toast ' + type; el.textContent = msg;
+  $('#toasts').appendChild(el);
+  setTimeout(function () { el.remove(); }, type === 'error' ? 5000 : 3000);
+}
+function openModal(html, onMount) {
+  var root = $('#modalRoot');
+  root.innerHTML = '<div class="modal-bg" data-act="modalBg"><div class="modal" role="dialog" aria-modal="true">' + html + '</div></div>';
+  if (onMount) onMount($('.modal', root));
+  var f = $('.modal input:not([type=checkbox]), .modal select', root); if (f && window.innerWidth > 767) setTimeout(function () { f.focus(); }, 30);
+}
+function closeModal() { $('#modalRoot').innerHTML = ''; }
+function confirmModal(title, text, okLabel, onOk, danger) {
+  openModal('<h3>' + esc(title) + '</h3><p class="lead">' + esc(text) + '</p><div class="foot"><button class="btn ghost" data-act="closeModal">Cancel</button><button class="btn ' + (danger ? 'danger' : '') + '" id="mOk">' + esc(okLabel) + '</button></div>', function (m) {
+    $('#mOk', m).onclick = function () { closeModal(); onOk(); };
+  });
+}
+/* generic form: fields [{k,label,type,options,step,placeholder}] */
+function formModal(title, fields, values, onSave, extraFoot) {
+  var h = '<h3>' + esc(title) + '</h3><form id="mForm" novalidate>';
+  fields.forEach(function (f) {
+    var v = values[f.k] == null ? '' : values[f.k];
+    if (f.type === 'check') {
+      h += '<label class="field" style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" name="' + f.k + '" ' + (v ? 'checked' : '') + ' style="width:22px;height:22px;min-height:0"> <span style="font-weight:600">' + esc(f.label) + '</span></label>';
+    } else if (f.type === 'select') {
+      h += '<div class="field"><label>' + esc(f.label) + '</label><select name="' + f.k + '">' + f.options.map(function (o) { var val = typeof o === 'object' ? o.v : o, lab = typeof o === 'object' ? o.l : o; return '<option value="' + esc(val) + '"' + (String(val) === String(v) ? ' selected' : '') + '>' + esc(lab) + '</option>'; }).join('') + '</select></div>';
+    } else {
+      var t = f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text';
+      h += '<div class="field" data-f="' + f.k + '"' + (f.showIf ? ' data-showif="' + f.showIf + '"' : '') + '><label>' + esc(f.label) + '</label><input name="' + f.k + '" type="' + t + '"' + (t === 'number' ? ' inputmode="decimal" step="' + (f.step || '0.01') + '"' : '') + ' value="' + esc(v) + '" placeholder="' + esc(f.placeholder || '') + '"></div>';
+    }
+  });
+  h += '</form><div class="foot">' + (extraFoot || '') + '<button class="btn ghost" data-act="closeModal">Cancel</button><button class="btn" id="mSave">Save</button></div>';
+  openModal(h, function (m) {
+    var form = $('#mForm', m);
+    var sync = function () { $$('[data-showif]', m).forEach(function (el) { var p = el.dataset.showif.split('='); var cur = form.elements[p[0]] && form.elements[p[0]].value; el.style.display = p[1].split('|').indexOf(cur) >= 0 ? '' : 'none'; }); };
+    form.addEventListener('change', sync); sync();
+    var submit = function (ev) {
+      if (ev) ev.preventDefault();
+      var out = {};
+      fields.forEach(function (f) { var el = form.elements[f.k]; if (!el) return; out[f.k] = f.type === 'check' ? el.checked : f.type === 'number' ? num(el.value) : el.value.trim(); });
+      if (onSave(out) !== false) closeModal();
+    };
+    $('#mSave', m).onclick = submit; form.onsubmit = submit;
+  });
+}
+
+/* ---------- chart helpers ---------- */
+function cssVar(n) { return getComputedStyle(document.body).getPropertyValue(n).trim(); }
+function palette() { return [cssVar('--primary'), cssVar('--secondary'), cssVar('--good'), cssVar('--warn'), '#8E7CC3', '#5DA9E9', '#F2A48E', '#9CC9B0', '#C9B26B', '#B0A8A0', '#E07A9A']; }
+function makeChart(id, cfg) {
+  if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+  var el = document.getElementById(id); if (!el || typeof Chart === 'undefined') return;
+  var txt = cssVar('--muted'), grid = cssVar('--border');
+  cfg.options = cfg.options || {};
+  cfg.options.responsive = true; cfg.options.maintainAspectRatio = false;
+  cfg.options.plugins = cfg.options.plugins || {};
+  cfg.options.plugins.legend = Object.assign({ labels: { color: txt, boxWidth: 12, font: { size: 12 } } }, cfg.options.plugins.legend || {});
+  if (cfg.type !== 'doughnut') {
+    cfg.options.scales = cfg.options.scales || {};
+    ['x', 'y'].forEach(function (a) { cfg.options.scales[a] = Object.assign({ ticks: { color: txt }, grid: { color: grid } }, cfg.options.scales[a] || {}); });
+  }
+  try { charts[id] = new Chart(el, cfg); } catch (e) {}
+}
+function moneyTick(v) { return (state.settings.currency || '$') + Number(v).toLocaleString('en-US'); }
+
+/* ---------- seeded random ---------- */
+var _seed = 11;
+function rnd() { _seed = (_seed * 9301 + 49297) % 233280; return _seed / 233280; }
+function seeded(s) { var x = s; return function () { x = (x * 9301 + 49297) % 233280; return x / 233280; }; }
+
+/* ---------- state ---------- */
+var state = null;
+var currentPanel = 'today';
+var charts = {};
+var pickCell = null; // {cid, i} highlighted by Surprise me
+var logFilter = 'all';
+var COLORS = ['#2BAE8C', '#F08FA8', '#8A6FD1', '#EE8A5B', '#4A9BC7', '#E8A93A', '#E0607E', '#5DB36A'];
+var CAD_LABEL = { weekly: 'Every week', biweekly: 'Every 2 weeks (each payday)', monthly: 'Every month', daily: 'Every day', friday: 'Every Friday', any: 'Any order, at your pace' };
+var CAD_SHORT = { weekly: 'weekly', biweekly: 'every 2 weeks', monthly: 'monthly', daily: 'daily', friday: 'Fridays', any: 'any order' };
+
+function emptyState() {
+  return { v: 1, settings: { currency: '$', theme: 'mint' }, challenges: [], goals: [], extras: [], selected: '' };
+}
+
+/* ---------- amount builders ---------- */
+function stepFor(goal, n) { var b = goal / n; return b >= 20 ? 5 : b >= 4 ? 1 : 0.5; }
+function splitGoal(goal, n, style, seedNo) {
+  goal = Math.max(0, num(goal)); n = Math.max(1, Math.round(n));
+  var step = stepFor(goal, n), out = [], i, sum = 0, r = seeded(seedNo || 3);
+  var rs = function (v) { return Math.max(step, Math.round(v / step) * step); };
+  if (style === 'increasing') {
+    var tot = n * (n + 1) / 2;
+    for (i = 1; i <= n; i++) out.push(rs(goal * i / tot));
+  } else if (style === 'equal') {
+    for (i = 0; i < n; i++) out.push(rs(goal / n));
+  } else {
+    var mults = [0.4, 0.6, 0.8, 1, 1, 1.2, 1.5, 2];
+    for (i = 0; i < n; i++) out.push(rs(goal / n * mults[Math.floor(r() * mults.length)]));
+  }
+  sum = out.reduce(function (a, b) { return a + b; }, 0);
+  var diff = round2(goal - sum), guard = 0;
+  while (Math.abs(diff) >= step && guard < 20000) {
+    var k = style === 'increasing' ? (diff > 0 ? n - 1 - (guard % n) : guard % n) : Math.floor(r() * n);
+    var d = diff > 0 ? step : -step;
+    if (out[k] + d >= step) { out[k] = round2(out[k] + d); diff = round2(diff - d); }
+    guard++;
+  }
+  if (Math.abs(diff) > 0.004) { var mx = 0; out.forEach(function (v, j) { if (v > out[mx]) mx = j; }); out[mx] = round2(out[mx] + diff); }
+  return out;
+}
+function seqCells(n, mult, reverse) { var a = []; for (var i = 1; i <= n; i++) a.push(round2(i * mult)); return reverse ? a.reverse() : a; }
+function sumArr(a) { return round2(a.reduce(function (x, y) { return x + num(y); }, 0)); }
+
+/* ---------- templates ---------- */
+var TEMPLATES = [
+  { id: 'w52', emoji: '📅', name: '52-Week Challenge', cadence: 'weekly', blurb: 'Save a little more each week: week 1 = 1, week 52 = 52. Start big instead if January you is motivated.',
+    params: [{ k: 'base', label: 'Week 1 amount (each week adds this much)', def: 1 }, { k: 'reverse', label: 'Start with the biggest week', type: 'check', def: false }],
+    build: function (p) { return seqCells(52, num(p.base) || 1, p.reverse); } },
+  { id: 'env100', emoji: '✉️', name: '100 Envelope Challenge', cadence: 'any', blurb: '100 numbered envelopes. Pick any one, save that amount, colour it in. Tap Surprise me to choose for you.',
+    params: [{ k: 'mult', label: 'Multiply every envelope by (0.5 = half size)', def: 1 }],
+    build: function (p) { return seqCells(100, num(p.mult) || 1, false); } },
+  { id: 'friday', emoji: '🎉', name: 'Friday Savings Challenge', cadence: 'friday', blurb: 'One box every Friday for a year. The classic: save your year’s number, like 2,027 in 2027.',
+    params: [{ k: 'goal', label: 'Save this much', def: 'YEAR' }, { k: 'n', label: 'Number of Fridays', def: 53 }],
+    build: function (p) { return splitGoal(p.goal, p.n, 'mixed', 27); } },
+  { id: 'paycheck', emoji: '💵', name: 'Paycheck Savings Challenge', cadence: 'biweekly', blurb: 'Save on every payday. 26 paydays, amounts that grow as your habit does.',
+    params: [{ k: 'goal', label: 'Save this much', def: 2000 }, { k: 'n', label: 'Number of paydays', def: 26 }],
+    build: function (p) { return splitGoal(p.goal, p.n, 'increasing', 5); } },
+  { id: 'm12', emoji: '🌙', name: '12-Month Challenge', cadence: 'monthly', blurb: 'One box a month. Easy for monthly pay or a slower, steady year.',
+    params: [{ k: 'goal', label: 'Save this much', def: 1200 }],
+    build: function (p) { return splitGoal(p.goal, 12, 'increasing', 12); } },
+  { id: 'low', emoji: '🌱', name: 'Low Income Challenge', cadence: 'weekly', blurb: 'Small, doable amounts for 52 weeks. Proof that tight budgets can still save.',
+    params: [{ k: 'goal', label: 'Save this much', def: 500 }],
+    build: function (p) { return splitGoal(p.goal, 52, 'mixed', 9); } },
+  { id: 'penny', emoji: '🪙', name: '365-Day Penny Challenge', cadence: 'daily', blurb: 'Day 1 = 0.01, day 365 = 3.65. Tiny daily wins that add up to 667.95.',
+    params: [{ k: 'mult', label: 'Multiply every day by (10 = dimes)', def: 1 }],
+    build: function (p) { return seqCells(365, 0.01 * (num(p.mult) || 1), false); } },
+  { id: 'nospend', emoji: '🚫', name: 'No-Spend Month', cadence: 'daily', nospend: true, blurb: 'Colour in each day you buy nothing extra, and move what you would have spent into savings.',
+    params: [{ k: 'days', label: 'Number of days', def: 30 }, { k: 'per', label: 'Move this much to savings for each no-spend day (0 to just count days)', def: 10 }],
+    build: function (p) { var a = []; for (var i = 0; i < Math.max(1, Math.round(num(p.days) || 30)); i++) a.push(round2(num(p.per))); return a; } },
+  { id: 'holiday', emoji: '🎄', name: 'Holiday Fund', cadence: 'weekly', blurb: 'Spread next year’s gifts and holiday costs over the weeks you have.',
+    params: [{ k: 'goal', label: 'Save this much', def: 1000 }, { k: 'n', label: 'Number of weeks', def: 50 }],
+    build: function (p) { return splitGoal(p.goal, p.n, 'equal', 4); } },
+  { id: 'emergency', emoji: '🛟', name: 'Emergency Fund Starter', cadence: 'any', blurb: 'Your first safety net in 20 boxes of mixed sizes. Fill them in any order.',
+    params: [{ k: 'goal', label: 'Save this much', def: 1000 }, { k: 'n', label: 'Number of boxes', def: 20 }],
+    build: function (p) { return splitGoal(p.goal, p.n, 'mixed', 21); } },
+  { id: 'custom', emoji: '✨', name: 'Build Your Own', cadence: 'weekly', custom: true, blurb: 'Your goal, your number of boxes, your schedule. Equal, mixed or growing amounts.',
+    params: [{ k: 'goal', label: 'Save this much', def: 1500 }, { k: 'n', label: 'Number of boxes', def: 30 }],
+    build: function (p) { return splitGoal(p.goal, p.n, p.style || 'mixed', 31); } }
+];
+function tpl(id) { return TEMPLATES.filter(function (t) { return t.id === id; })[0] || TEMPLATES[TEMPLATES.length - 1]; }
+function challengeYear(s) { var d = parseD(s || todayStr()); return d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear(); }
+function paramDefault(p, start) { return p.def === 'YEAR' ? challengeYear(start) : p.def; }
+
+/* ---------- dates & schedule ---------- */
+function weekStart(s) { var d = parseD(s), dow = (d.getDay() + 6) % 7; return fmtD(addDays(d, -dow)); }
+function firstFriday(s) { var d = parseD(s); while (d.getDay() !== 5) d = addDays(d, 1); return fmtD(d); }
+function dueDate(ch, i) {
+  var s = ch.start || todayStr();
+  switch (ch.cadence) {
+    case 'weekly': return addDaysS(s, 7 * i);
+    case 'biweekly': return addDaysS(s, 14 * i);
+    case 'daily': return addDaysS(s, i);
+    case 'friday': return addDaysS(firstFriday(s), 7 * i);
+    case 'monthly': var d = parseD(s); return fmtD(addMonthsKeepDay(d, i, d.getDate()));
+    default: return null;
+  }
+}
+function cellLabel(ch, i) {
+  if (ch.cadence === 'any') return '#' + (i + 1);
+  var d = dueDate(ch, i);
+  if (ch.cadence === 'daily') return shortDate(d);
+  if (ch.cadence === 'monthly') return parseD(d).toLocaleDateString(undefined, { month: 'short' });
+  return (ch.cadence === 'biweekly' ? 'Pay ' : 'Wk ') + (i + 1);
+}
+
+/* ---------- challenge maths ---------- */
+function chStats(ch) {
+  var total = sumArr(ch.cells), saved = 0, doneN = 0, t = todayStr();
+  Object.keys(ch.done).forEach(function (k) { if (ch.cells[k] != null) { saved += num(ch.cells[k]); doneN++; } });
+  saved = round2(saved);
+  var st = { total: total, saved: saved, left: round2(total - saved), doneN: doneN, n: ch.cells.length, pct: total > 0 ? Math.min(100, saved / total * 100) : (ch.cells.length ? doneN / ch.cells.length * 100 : 0), dueNow: [], plan: 0, behind: 0, ahead: 0, status: 'good', finish: null };
+  if (ch.nospend) st.pct = ch.cells.length ? doneN / ch.cells.length * 100 : 0;
+  if (ch.cadence !== 'any') {
+    var plan = 0, dueCount = 0;
+    ch.cells.forEach(function (amt, i) { var d = dueDate(ch, i); if (d <= t) { plan += num(amt); dueCount++; if (ch.done[i] == null) st.dueNow.push(i); } });
+    st.plan = round2(plan); st.dueCount = dueCount;
+    var diff = round2(saved - plan);
+    if (ch.nospend) { st.status = 'good'; }
+    else if (diff < -0.004) { st.behind = -diff; st.status = st.dueNow.length > 1 ? 'warn' : 'good'; }
+    else st.ahead = diff;
+    st.endDate = dueDate(ch, ch.cells.length - 1);
+    st.started = (ch.start || t) <= t;
+  } else {
+    // pace-based finish estimate from the last 8 weeks
+    var since = addDaysS(t, -56), recent = 0;
+    Object.keys(ch.done).forEach(function (k) { if (ch.done[k] >= since && ch.cells[k] != null) recent += num(ch.cells[k]); });
+    var perWeek = recent / 8;
+    if (perWeek > 0 && st.left > 0) st.finish = addDaysS(t, Math.ceil(st.left / perWeek * 7));
+    st.perWeek = perWeek; st.started = true;
+  }
+  st.complete = ch.cells.length > 0 && doneN >= ch.cells.length;
+  return st;
+}
+function nextCell(ch) {
+  if (ch.cadence === 'any') return null;
+  for (var i = 0; i < ch.cells.length; i++) if (ch.done[i] == null) return i;
+  return null;
+}
+function weekEnd(s) { return addDaysS(weekStart(s), 6); }
+function deposits() { // all deposits, newest first
+  var out = [];
+  state.challenges.forEach(function (ch) {
+    Object.keys(ch.done).forEach(function (k) { if (ch.cells[k] == null) return; out.push({ date: ch.done[k], amount: num(ch.cells[k]), what: ch.emoji + ' ' + ch.name + ' · ' + cellLabel(ch, +k), cid: ch.id, i: +k, goalId: ch.goalId || '', kind: 'tick' }); });
+  });
+  state.extras.forEach(function (x) { out.push({ date: x.date, amount: num(x.amount), what: '➕ ' + (x.note || 'Extra deposit'), xid: x.id, goalId: x.goalId || '', kind: 'extra' }); });
+  return out.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+}
+function totalsBetween(a, b) { return round2(deposits().filter(function (d) { return d.date >= a && d.date <= b; }).reduce(function (s, d) { return s + d.amount; }, 0)); }
+function totalSaved() { return round2(deposits().reduce(function (s, d) { return s + d.amount; }, 0)); }
+function goalSaved(g) { return round2(num(g.start) + deposits().filter(function (d) { return d.goalId === g.id; }).reduce(function (s, d) { return s + d.amount; }, 0)); }
+function weekStreak() {
+  var dep = deposits(), set = {};
+  dep.forEach(function (d) { set[weekStart(d.date)] = true; });
+  var wk = weekStart(todayStr()), n = 0, i = 0;
+  if (!set[wk]) i = 1; // this week isn't over yet
+  for (; i < 260; i++) { var k = addDaysS(wk, -7 * i); if (set[k]) n++; else break; }
+  return n;
+}
+function activeChallenges() { return state.challenges.filter(function (c) { return !c.archived; }); }
+function monthKey(s) { return s.slice(0, 7); }
+function monthStart(s) { return s.slice(0, 8) + '01'; }
+
+/* ---------- demo data ---------- */
+function makeChallenge(tplId, opts) {
+  var T = tpl(tplId), p = {};
+  T.params.forEach(function (q) { p[q.k] = paramDefault(q, opts.start); });
+  Object.assign(p, opts.params || {});
+  return { id: uid(), tpl: tplId, name: opts.name || T.name, emoji: opts.emoji || T.emoji, color: opts.color || COLORS[0], cadence: opts.cadence || T.cadence, nospend: !!T.nospend,
+    start: opts.start || todayStr(), cells: T.build(p), done: {}, goalId: opts.goalId || '', archived: false, params: p, created: opts.start || todayStr() };
+}
+function generateDummyData() {
+  _seed = 11;
+  var s = emptyState(), t = todayStr();
+  s.goals = [
+    { id: 'g1', emoji: '🛟', name: 'Emergency fund', target: 3000, start: 250, color: COLORS[0] },
+    { id: 'g2', emoji: '🏝️', name: 'Beach holiday', target: 2000, start: 0, color: COLORS[4] },
+    { id: 'g3', emoji: '💻', name: 'New laptop', target: 1400, start: 0, color: COLORS[2] }
+  ];
+  var cur = s.settings; state = state || s;
+  // 1) 52-week, base 5, started 12 weeks ago, one week missed
+  var c1 = makeChallenge('w52', { start: addDaysS(weekStart(t), -7 * 12), params: { base: 5, reverse: false }, color: COLORS[2], goalId: 'g3' });
+  for (var i = 0; i < 12; i++) { if (i === 8) continue; c1.done[i] = addDaysS(dueDate(c1, i), i % 3 === 0 ? 1 : 0); }
+  // 2) 100 envelopes, started ~88 days ago, ~40 random
+  var c2 = makeChallenge('env100', { start: addDaysS(t, -88), color: COLORS[1], goalId: 'g1' });
+  var picks = [], tries = 0;
+  while (picks.length < 41 && tries < 1000) { var k = Math.floor(rnd() * 60); if (picks.indexOf(k) < 0) picks.push(k); tries++; }
+  picks.forEach(function (k, j) { c2.done[k] = addDaysS(t, -86 + Math.floor(j * 2.05)); });
+  // 3) Paycheck challenge, started 12 weeks ago, 6 of 7 paydays done
+  var c3 = makeChallenge('paycheck', { start: addDaysS(t, -86), color: COLORS[0], goalId: 'g2' });
+  for (var p = 0; p < 6; p++) c3.done[p] = dueDate(c3, p);
+  // 4) Friday challenge (save the year's number), started 3 weeks ago
+  var c4 = makeChallenge('friday', { start: addDaysS(t, -22), color: COLORS[3], goalId: 'g1' });
+  for (var f = 0; f < 3; f++) if (dueDate(c4, f) <= t) c4.done[f] = dueDate(c4, f);
+  // 5) No-spend month started 17 days ago
+  var c5 = makeChallenge('nospend', { start: addDaysS(t, -17), color: COLORS[5], params: { days: 30, per: 12 }, goalId: 'g1' });
+  [0, 1, 3, 4, 5, 7, 8, 10, 11, 13, 14, 16].forEach(function (d) { c5.done[d] = dueDate(c5, d); });
+  s.challenges = [c3, c1, c2, c4, c5];
+  s.extras = [
+    { id: uid(), date: addDaysS(t, -70), amount: 180, note: 'Tax refund', goalId: 'g1' },
+    { id: uid(), date: addDaysS(t, -45), amount: 95, note: 'Sold old phone', goalId: 'g3' },
+    { id: uid(), date: addDaysS(t, -26), amount: 50, note: 'Birthday money', goalId: 'g2' },
+    { id: uid(), date: addDaysS(t, -6), amount: 23.40, note: 'Round-ups', goalId: 'g1' }
+  ];
+  s.selected = c2.id;
+  s.settings = { currency: (state && state.settings && state.settings.currency) || cur.currency, theme: (state && state.settings && state.settings.theme) || cur.theme };
+  return s;
+}
+
+/* ---------- persistence ---------- */
+var saveTimer = null, savedOnce = false;
+function save(immediate) {
+  clearTimeout(saveTimer);
+  var write = function () {
+    try { localStorage.setItem(DB_KEY, JSON.stringify(state)); if (!savedOnce) { savedOnce = true; toast('Saved ✓', 'success'); } }
+    catch (e) { toast('Could not save: browser storage is full or blocked', 'error'); }
+  };
+  if (immediate) write(); else saveTimer = setTimeout(write, 500);
+}
+function load() {
+  var raw = null;
+  try { raw = localStorage.getItem(DB_KEY); } catch (e) {}
+  if (raw) { try { state = normalise(JSON.parse(raw)); return; } catch (e) {} }
+  state = emptyState(); state = generateDummyData();
+  try { localStorage.setItem(DB_KEY, JSON.stringify(state)); } catch (e) {}
+}
+function normalise(o) {
+  var base = emptyState();
+  Object.keys(base).forEach(function (k) { if (o[k] == null) o[k] = base[k]; });
+  o.settings = Object.assign(base.settings, o.settings || {});
+  o.challenges.forEach(function (c) { c.done = c.done || {}; c.cells = (c.cells || []).map(num); });
+  return o;
+}
+
+/* ---------- navigation ---------- */
+var TITLES = { today: 'Today', challenges: 'My Challenges', library: 'Challenge Library', goals: 'Savings Goals', log: 'Deposit Log', insights: 'Insights', settings: 'Settings' };
+function showPanel(id) {
+  currentPanel = id;
+  $$('.panel').forEach(function (p) { p.classList.toggle('active', p.dataset.panel === id); });
+  $$('#nav button').forEach(function (b) { b.classList.toggle('active', b.dataset.nav === id); });
+  $('#pageTitle').textContent = TITLES[id]; $('#printTitle').textContent = 'Savings Challenge Tracker · ' + TITLES[id];
+  document.body.classList.remove('nav-open');
+  render(); window.scrollTo(0, 0);
+}
+function dueList() {
+  var t = todayStr(), we = weekEnd(t), out = [];
+  activeChallenges().forEach(function (ch) {
+    if (ch.cadence === 'any') return;
+    ch.cells.forEach(function (amt, i) { if (ch.done[i] != null) return; var d = dueDate(ch, i); if (d <= we && (ch.nospend ? d === t : true)) out.push({ ch: ch, i: i, date: d, amt: amt, late: d < t }); });
+  });
+  return out.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+}
+function render() {
+  var due = dueList(), t = todayStr();
+  var late = due.filter(function (d) { return d.date <= t; }).length;
+  var bb = $('#dueBadge'); bb.textContent = late; bb.classList.toggle('hidden', !late);
+  $('#pageSub').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + money(totalSaved()) + ' saved so far';
+  var fn = RENDER[currentPanel]; if (fn) fn();
+}
+
+/* ---------- small UI helpers ---------- */
+function statCard(label, value, note, color) { return '<div class="card stat"><div class="accent" style="background:' + (color || 'var(--primary)') + '"></div><div class="label">' + esc(label) + '</div><div class="value">' + value + '</div>' + (note ? '<div class="note">' + note + '</div>' : '') + '</div>'; }
+function ring(pct, color, lg) { var p = Math.round(pct); return '<div class="ring' + (lg ? ' lg' : '') + '" style="--p:' + p + ';--cc:' + color + '"><span>' + p + '%</span></div>'; }
+function bar(pct, color) { return '<div class="bar"><span style="width:' + Math.min(100, Math.max(0, pct)).toFixed(1) + '%;background:' + (color || 'var(--secondary)') + '"></span></div>'; }
+function statusPill(ch, st) {
+  if (st.complete) return '<span class="pill good">🏆 Complete</span>';
+  if (!st.started) return '<span class="pill">Starts ' + esc(shortDate(ch.start)) + '</span>';
+  if (ch.nospend) return '<span class="pill sec">' + st.doneN + ' no-spend ' + (st.doneN === 1 ? 'day' : 'days') + '</span>';
+  if (ch.cadence === 'any') return st.finish ? '<span class="pill pri">Done by ' + esc(niceDate(st.finish, { month: 'short', year: 'numeric' })) + ' at this pace</span>' : '<span class="pill">Your pace</span>';
+  if (st.behind > 0.004 && st.dueNow.length) return '<span class="pill ' + (st.status === 'warn' ? 'warn' : 'pri') + '">' + money(st.behind) + ' to catch up</span>';
+  if (st.ahead > 0.004) return '<span class="pill good">' + money(st.ahead) + ' ahead</span>';
+  return '<span class="pill good">On track</span>';
+}
+function goalName(id) { var g = findBy(state.goals, id); return g ? g.emoji + ' ' + g.name : ''; }
+
+var RENDER = {};
+/* ---------- Today ---------- */
+RENDER.today = function () {
+  var el = $('#p-today'), t = todayStr(), sym = state.settings.currency;
+  var tot = totalSaved(), whole = Math.floor(tot), cents = pad(Math.round((tot - whole) * 100) % 100);
+  var month = totalsBetween(monthStart(t), t), week = totalsBetween(weekStart(t), t), streak = weekStreak();
+  var act = activeChallenges(), stats = act.map(function (c) { return chStats(c); });
+  var boxes = stats.reduce(function (a, s) { return a + s.doneN; }, 0);
+  var wkDots = '', dep = deposits(), ws = {};
+  dep.forEach(function (d) { ws[weekStart(d.date)] = true; });
+  for (var i = 11; i >= 0; i--) { var k = addDaysS(weekStart(t), -7 * i); wkDots += '<span class="' + (ws[k] ? 'on' : '') + '" title="Week of ' + esc(shortDate(k)) + '"></span>'; }
+  var next = milestoneNext(tot);
+  var hero = '<div class="hero mb"><div><div class="k">Total saved</div><div class="big" id="totalNumber">' + esc(sym) + whole.toLocaleString('en-US') + '<span class="c">.' + cents + '</span></div>' +
+    '<div class="line">+' + money(month) + ' this month · +' + money(week) + ' this week</div>' +
+    '<span class="status">🔥 ' + plural(streak, 'week') + ' in a row</span><span class="status">🟩 ' + plural(boxes, 'box', 'boxes') + ' coloured in</span>' +
+    '<div class="wk-dots" aria-label="Weeks you saved, last 12 weeks">' + wkDots + '</div></div>' +
+    '<div class="hero-side"><div class="r"><span>Next milestone</span><b>' + money(next, { whole: true }) + '</b></div><div class="r"><span>To go</span><b>' + money(next - tot) + '</b></div>' +
+    '<div class="r"><span>Active challenges</span><b>' + act.length + '</b></div><div class="r"><span>Goals</span><b>' + state.goals.length + '</b></div></div></div>';
+  // due this week
+  var due = dueList();
+  var shown = {}, dueHtml = due.filter(function (d) { shown[d.ch.id] = (shown[d.ch.id] || 0) + 1; return shown[d.ch.id] <= 3; }).map(function (d) {
+    return '<li><button class="chk" data-act="tick" data-cid="' + d.ch.id + '" data-i="' + d.i + '" aria-label="Mark as saved">✓</button><div class="grow"><div class="t">' + esc(d.ch.emoji + ' ' + d.ch.name) + '</div><div class="s">' + esc(cellLabel(d.ch, d.i)) + ' · ' + (d.late ? '<span class="warn-t">was due ' + esc(niceDate(d.date)) + '</span>' : (d.date === t ? 'today' : esc(niceDate(d.date)))) + '</div></div><div class="amt">' + (d.ch.nospend ? 'No-spend day?' : money(d.amt)) + '</div></li>';
+  }).join('');
+  var dueCard = '<div class="card"><h3>✅ To save this week<span class="right">' + plural(due.length, 'box', 'boxes') + '</span></h3>' + (dueHtml ? '<ul class="list">' + dueHtml + '</ul>' : '<div class="empty">All caught up this week 🎉</div>') + '</div>';
+  // any-order challenges
+  var anys = act.filter(function (c) { return c.cadence === 'any' && !chStats(c).complete; });
+  var anyCard = '<div class="card"><h3>🎲 Pick a box</h3>' + (anys.length ? '<ul class="list">' + anys.map(function (c) { var s = chStats(c); return '<li><span class="dot" style="background:' + c.color + '"></span><div class="grow"><div class="t">' + esc(c.emoji + ' ' + c.name) + '</div><div class="s">' + (s.n - s.doneN) + ' left · ' + money(s.left) + ' to go</div></div><button class="btn sm sec" data-act="surprise" data-cid="' + c.id + '">Surprise me</button></li>'; }).join('') + '</ul>' : '<div class="empty">Any-order challenges like 100 Envelopes show here.</div>') + '</div>';
+  var chCards = act.map(function (c, j) { var s = stats[j]; return '<button class="card ch-card" style="--cc:' + c.color + '" data-act="openCh" data-cid="' + c.id + '">' + ring(s.pct, c.color) + '<div class="grow" style="min-width:0"><div class="nm">' + esc(c.emoji + ' ' + c.name) + '</div><div class="muted small">' + money(s.saved) + (c.nospend ? '' : ' of ' + money(s.total, { whole: s.total % 1 === 0 })) + '</div><div style="margin-top:6px">' + statusPill(c, s) + '</div></div></button>'; }).join('');
+  var goalsHtml = state.goals.map(function (g) { var sv = goalSaved(g), pct = g.target > 0 ? sv / g.target * 100 : 0; return '<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-weight:700;font-size:14px;margin-bottom:5px"><span>' + esc(g.emoji + ' ' + g.name) + '</span><span>' + Math.round(pct) + '%</span></div>' + bar(pct, g.color) + '<div class="muted small" style="margin-top:3px">' + money(sv) + ' of ' + money(g.target, { whole: true }) + '</div></div>'; }).join('');
+  el.innerHTML = hero + '<div class="grid g2 mb">' + dueCard + anyCard + '</div>' +
+    '<div class="card mb"><h3>🎯 Your challenges<span class="right"><button class="btn sm ghost no-print" data-nav="library">＋ Start a challenge</button></span></h3>' + (chCards ? '<div class="grid g2">' + chCards + '</div>' : '<div class="empty">No challenges yet. Pick one from the Challenge Library.</div>') + '</div>' +
+    '<div class="card"><h3>🏝️ Goals</h3>' + (goalsHtml || '<div class="empty">Add a goal so you can see what your savings are for.</div>') + '</div>';
+};
+function milestoneNext(tot) { var steps = [100, 250, 500, 750, 1000, 1500, 2000, 2500, 3000, 4000, 5000, 7500, 10000, 15000, 20000, 25000, 50000, 100000]; for (var i = 0; i < steps.length; i++) if (tot < steps[i]) return steps[i]; return Math.ceil((tot + 1) / 50000) * 50000; }
+
+/* ---------- My Challenges ---------- */
+RENDER.challenges = function () {
+  var el = $('#p-challenges'), act = activeChallenges(), done = state.challenges.filter(function (c) { return c.archived; });
+  if (!state.selected || !findBy(state.challenges, state.selected)) state.selected = act[0] ? act[0].id : '';
+  var tabs = '<div class="chips no-print mb">' + act.map(function (c) { return '<button class="chip ' + (c.id === state.selected ? 'on' : '') + '" data-act="selCh" data-cid="' + c.id + '">' + esc(c.emoji + ' ' + c.name) + '</button>'; }).join('') +
+    '<button class="chip" data-nav="library">＋ New challenge</button></div>';
+  var ch = findBy(state.challenges, state.selected);
+  if (!ch) { el.innerHTML = tabs + '<div class="card empty">No challenges yet. Open the Challenge Library and start one in two taps.</div>'; return; }
+  var st = chStats(ch), t = todayStr(), tiny = ch.cells.length > 120;
+  var cells = ch.cells.map(function (amt, i) {
+    var on = ch.done[i] != null, d = dueDate(ch, i), isDue = !on && d && d <= t, cls = 'cell' + (on ? ' on' : '') + (isDue ? (d < t && !ch.nospend ? ' due late' : ' due') : '') + (pickCell && pickCell.cid === ch.id && pickCell.i === i ? ' pick' : '');
+    var title = (on ? 'Saved ' + niceDate(ch.done[i]) : (d ? 'Due ' + niceDate(d) : 'Tap when you save it'));
+    var main = ch.nospend ? (ch.cadence === 'daily' ? parseD(d).getDate() : i + 1) : (ch.cadence === 'any' ? fmtNum(amt) : fmtNum(amt));
+    var sub = ch.nospend ? parseD(d).toLocaleDateString(undefined, { month: 'short' }) : (ch.cadence === 'any' ? '' : cellLabel(ch, i));
+    return '<button type="button" class="' + cls + '" style="--cc:' + ch.color + '" data-act="tick" data-cid="' + ch.id + '" data-i="' + i + '" title="' + esc(title) + '">' + esc(main) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</button>';
+  }).join('');
+  var info = ch.cadence === 'any' ? (st.perWeek > 0 ? 'You’re saving about <b>' + money(st.perWeek) + '</b> a week here.' : 'Tap any box when you save that amount.') :
+    (st.started ? 'Plan so far: <b>' + money(st.plan) + '</b> · Saved: <b>' + money(st.saved) + '</b>' + (st.endDate ? ' · Last box ' + esc(niceDate(st.endDate, { day: 'numeric', month: 'short', year: 'numeric' })) : '') : 'Starts ' + esc(niceDate(ch.start, { weekday: 'long', day: 'numeric', month: 'long' })));
+  var nx = nextCell(ch);
+  el.innerHTML = tabs +
+    '<div class="card mb" style="border-top:6px solid ' + ch.color + '"><div class="ch-head">' + ring(st.pct, ch.color, true) +
+    '<div class="grow" style="flex:1;min-width:200px"><h2 style="font-size:22px">' + esc(ch.emoji + ' ' + ch.name) + '</h2><div class="muted small" style="margin:4px 0 8px">' + esc(CAD_LABEL[ch.cadence]) + ' · ' + plural(st.n, 'box', 'boxes') + (ch.goalId ? ' · for ' + esc(goalName(ch.goalId)) : '') + '</div>' + statusPill(ch, st) + '<p class="small" style="margin-top:8px">' + info + '</p></div>' +
+    '<div class="grid g2" style="min-width:230px;flex:0 0 auto">' + '<div class="stat"><div class="label">Saved</div><div class="value">' + money(st.saved) + '</div></div><div class="stat"><div class="label">' + (ch.nospend ? 'Days' : 'Goal') + '</div><div class="value">' + (ch.nospend ? st.doneN + '/' + st.n : money(st.total, { whole: st.total % 1 === 0 })) + '</div></div></div></div>' +
+    '<div class="btn-row no-print" style="margin-top:14px">' + (ch.cadence === 'any' ? '<button class="btn sec" data-act="surprise" data-cid="' + ch.id + '">🎲 Surprise me</button>' : (nx != null ? '<button class="btn" data-act="tick" data-cid="' + ch.id + '" data-i="' + nx + '">✓ Save next box (' + (ch.nospend ? cellLabel(ch, nx) : money(ch.cells[nx])) + ')</button>' : '')) +
+    '<button class="btn ghost" data-act="editCh" data-cid="' + ch.id + '">✏️ Edit</button><button class="btn ghost" data-act="printCh">🖨️ Print this tracker</button><button class="btn ghost" data-act="archiveCh" data-cid="' + ch.id + '">' + (ch.archived ? '↩️ Make active' : '📦 Archive') + '</button></div></div>' +
+    '<div class="card mb"><h3>🟩 Colour in a box each time you save<span class="right">' + st.doneN + ' of ' + st.n + '</span></h3><div class="cells' + (tiny ? ' tiny' : '') + '" id="cellGrid">' + cells + '</div>' +
+    '<p class="muted small" style="margin-top:12px">Tap a box to mark it saved. Tap it again to undo. Dashed boxes are due now.</p></div>' +
+    (done.length ? '<div class="card no-print"><h3>📦 Archived</h3><div class="chips">' + done.map(function (c) { return '<button class="chip" data-act="selCh" data-cid="' + c.id + '">' + esc(c.emoji + ' ' + c.name) + ' · ' + Math.round(chStats(c).pct) + '%</button>'; }).join('') + '</div></div>' : '');
+};
+
+/* ---------- Library ---------- */
+RENDER.library = function () {
+  var el = $('#p-library');
+  el.innerHTML = '<p class="muted mb">Pick a challenge, change the amounts if you like, and press Start. You can run as many at once as you want.</p><div class="grid g3">' + TEMPLATES.map(function (T) {
+    var p = {}; T.params.forEach(function (q) { p[q.k] = paramDefault(q); });
+    var cells = T.build(p), tot = sumArr(cells), running = state.challenges.filter(function (c) { return c.tpl === T.id && !c.archived; }).length;
+    return '<div class="card lib"><div class="em">' + T.emoji + '</div><h3 style="margin:0">' + esc(T.id === 'friday' ? 'Save ' + fmtNum(p.goal) + ' in ' + challengeYear() + ' (Fridays)' : T.name) + '</h3><p class="muted small">' + esc(T.blurb) + '</p>' +
+      '<div class="meta"><span class="pill pri">' + (T.nospend ? plural(cells.length, 'day') : money(tot, { whole: tot % 1 === 0 })) + '</span><span class="pill sec">' + plural(cells.length, 'box', 'boxes') + '</span><span class="pill">' + (T.custom ? 'your schedule' : CAD_SHORT[T.cadence]) + '</span>' + (running ? '<span class="pill good">running</span>' : '') + '</div>' +
+      '<div style="margin-top:auto;padding-top:6px"><button class="btn sm" data-act="startTpl" data-t="' + T.id + '">Start this challenge</button></div></div>';
+  }).join('') + '</div>';
+};
+
+/* ---------- Goals ---------- */
+RENDER.goals = function () {
+  var el = $('#p-goals'), t = todayStr();
+  var since = addDaysS(t, -56);
+  var cards = state.goals.map(function (g) {
+    var sv = goalSaved(g), pct = g.target > 0 ? sv / g.target * 100 : 0, links = state.challenges.filter(function (c) { return c.goalId === g.id && !c.archived; });
+    var recent = deposits().filter(function (d) { return d.goalId === g.id && d.date >= since; }).reduce(function (s, d) { return s + d.amount; }, 0) / 8;
+    var eta = sv >= g.target ? '🎉 Goal reached!' : recent > 0 ? 'At this pace: <b>' + esc(niceDate(addDaysS(t, Math.ceil((g.target - sv) / recent * 7)), { month: 'long', year: 'numeric' })) + '</b>' : 'Link a challenge to start filling this goal';
+    return '<div class="card"><div class="ch-head" style="margin-bottom:12px"><div class="em" style="background:' + g.color + '22">' + esc(g.emoji) + '</div><div class="grow" style="flex:1"><div class="nm" style="font-weight:800;font-size:16px">' + esc(g.name) + '</div><div class="muted small">' + money(sv) + ' of ' + money(g.target, { whole: true }) + '</div></div><button class="icon-btn no-print" data-act="editGoal" data-id="' + g.id + '" aria-label="Edit goal">✏️</button></div>' +
+      bar(pct, g.color) + '<div style="display:flex;justify-content:space-between;margin-top:8px;font-size:13px"><span>' + eta + '</span><b>' + Math.round(pct) + '%</b></div>' +
+      '<div class="chips" style="margin-top:12px">' + (links.length ? links.map(function (c) { return '<span class="chip" style="min-height:0;padding:4px 10px">' + esc(c.emoji + ' ' + c.name) + '</span>'; }).join('') : '<span class="muted small">No challenges linked yet. Link one in its Edit screen.</span>') + '</div></div>';
+  }).join('');
+  el.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap" class="mb"><p class="muted" style="flex:1;min-width:220px">Give your savings a job. Every box you colour in a linked challenge, and any extra deposit, fills its goal.</p><div class="btn-row no-print"><button class="btn ghost" data-act="addExtra">➕ Extra deposit</button><button class="btn" data-act="addGoal">＋ New goal</button></div></div>' +
+    (cards ? '<div class="grid g3 mb">' + cards + '</div>' : '<div class="card empty mb">No goals yet. Try an emergency fund, a holiday or a new phone.</div>') +
+    '<div class="card"><h3>📊 Goal progress</h3><div class="chart-box sm"><canvas id="chGoals"></canvas></div></div>';
+  var pal = palette();
+  makeChart('chGoals', { type: 'bar', data: { labels: state.goals.map(function (g) { return g.name; }), datasets: [
+    { label: 'Saved', data: state.goals.map(goalSaved), backgroundColor: state.goals.map(function (g) { return g.color; }), borderRadius: 6 },
+    { label: 'Still to go', data: state.goals.map(function (g) { return Math.max(0, g.target - goalSaved(g)); }), backgroundColor: cssVar('--surface-2'), borderRadius: 6 }] },
+    options: { indexAxis: 'y', scales: { x: { stacked: true, ticks: { callback: moneyTick } }, y: { stacked: true } } } });
+};
+
+/* ---------- Deposit log ---------- */
+RENDER.log = function () {
+  var el = $('#p-log'), t = todayStr(), dep = deposits(), byDay = {};
+  dep.forEach(function (d) { byDay[d.date] = (byDay[d.date] || 0) + d.amount; });
+  var start = addDaysS(weekStart(t), -7 * 13), vals = Object.keys(byDay).map(function (k) { return byDay[k]; }).sort(function (a, b) { return a - b; });
+  var q = function (p) { return vals.length ? vals[Math.floor((vals.length - 1) * p)] : 0; };
+  var heat = '';
+  for (var i = 0; i < 14 * 7; i++) {
+    var d = addDaysS(start, i), v = byDay[d] || 0, lv = d > t ? 'fut' : !v ? '' : v <= q(.25) ? 'l1' : v <= q(.5) ? 'l2' : v <= q(.8) ? 'l3' : 'l4';
+    heat += '<span class="' + lv + '" title="' + esc(niceDate(d)) + (v ? ': ' + money(v) : '') + '"></span>';
+  }
+  var months = []; dep.forEach(function (d) { var m = monthKey(d.date); if (months.indexOf(m) < 0) months.push(m); });
+  var list = dep.filter(function (d) { return logFilter === 'all' || monthKey(d.date) === logFilter; });
+  var rows = list.map(function (d) {
+    return '<tr><td>' + esc(niceDate(d.date)) + '</td><td style="white-space:normal">' + esc(d.what) + '</td><td>' + esc(goalName(d.goalId) || '—') + '</td><td class="num"><b>' + money(d.amount) + '</b></td><td class="no-print" style="text-align:right">' +
+      (d.kind === 'tick' ? '<button class="icon-btn" data-act="tick" data-cid="' + d.cid + '" data-i="' + d.i + '" title="Undo this box">↩️</button>' : '<button class="icon-btn" data-act="editExtra" data-id="' + d.xid + '" title="Edit">✏️</button>') + '</td></tr>';
+  }).join('');
+  var sum = list.reduce(function (s, d) { return s + d.amount; }, 0);
+  el.innerHTML = '<div class="card mb"><h3>🗓️ Your saving days<span class="right">last 14 weeks</span></h3><div class="table-wrap"><div class="heat">' + heat + '</div></div>' +
+    '<div class="legend">Less <span style="background:var(--surface-2)"></span><span class="" style="background:color-mix(in srgb, var(--primary) 30%, var(--surface-2))"></span><span style="background:color-mix(in srgb, var(--primary) 55%, var(--surface-2))"></span><span style="background:color-mix(in srgb, var(--primary) 80%, var(--surface-2))"></span><span style="background:var(--primary-dark)"></span> More</div></div>' +
+    '<div class="card"><h3>💰 Every deposit<span class="right">' + plural(list.length, 'deposit') + ' · ' + money(sum) + '</span></h3>' +
+    '<div class="row no-print mb"><div class="field" style="max-width:220px;margin:0"><label>Show</label><select id="logFilter"><option value="all">All months</option>' + months.map(function (m) { return '<option value="' + m + '"' + (m === logFilter ? ' selected' : '') + '>' + esc(parseD(m + '-01').toLocaleDateString(undefined, { month: 'long', year: 'numeric' })) + '</option>'; }).join('') + '</select></div><div style="flex:1"></div><button class="btn" data-act="addExtra">➕ Extra deposit</button></div>' +
+    (rows ? '<div class="table-wrap"><table><thead><tr><th>Date</th><th>What</th><th>Goal</th><th class="num">Amount</th><th class="no-print"></th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<div class="empty">No deposits yet. Colour in your first box!</div>') + '</div>';
+};
+
+/* ---------- Insights ---------- */
+RENDER.insights = function () {
+  var el = $('#p-insights'), t = todayStr(), dep = deposits();
+  var months = [], mTot = [];
+  for (var i = 5; i >= 0; i--) { var d = parseD(monthStart(t)); d = new Date(d.getFullYear(), d.getMonth() - i, 1); months.push(d.toLocaleDateString(undefined, { month: 'short' })); var a = fmtD(d), b = fmtD(new Date(d.getFullYear(), d.getMonth() + 1, 0)); mTot.push(totalsBetween(a, b)); }
+  var weeks = [], cum = [], plan = [], wk0 = addDaysS(weekStart(t), -7 * 12);
+  var sched = activeChallenges().filter(function (ch) { return ch.cadence !== 'any' && !ch.nospend; });
+  for (var w = 0; w <= 12; w++) {
+    var we = addDaysS(wk0, 7 * w + 6), sv = 0, pl = 0;
+    sched.forEach(function (ch) { ch.cells.forEach(function (amt, j) { if (dueDate(ch, j) <= we) pl += num(amt); if (ch.done[j] != null && ch.done[j] <= we) sv += num(amt); }); });
+    weeks.push(shortDate(addDaysS(wk0, 7 * w))); cum.push(round2(sv)); plan.push(round2(pl));
+  }
+  var byCh = activeChallenges().map(function (c) { return { name: c.name, v: chStats(c).saved, color: c.color }; }).filter(function (x) { return x.v > 0; });
+  var extraT = round2(state.extras.reduce(function (s, x) { return s + num(x.amount); }, 0)); if (extraT > 0) byCh.push({ name: 'Extra deposits', v: extraT, color: '#B0A8A0' });
+  var nWeeks = Math.max(1, Math.min(12, Math.ceil(daysBetweenS(dep.length ? dep[dep.length - 1].date : t, t) / 7)));
+  var avg = totalsBetween(addDaysS(t, -7 * nWeeks), t) / nWeeks, best = Math.max.apply(null, mTot.concat([0]));
+  var dow = [0, 0, 0, 0, 0, 0, 0]; dep.forEach(function (d) { dow[(parseD(d.date).getDay() + 6) % 7]++; });
+  var dn = ['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays'], bi = dow.indexOf(Math.max.apply(null, dow));
+  el.innerHTML = '<div class="grid g4 mb">' + statCard('Total saved', money(totalSaved()), plural(dep.length, 'deposit')) + statCard('This month', money(totalsBetween(monthStart(t), t)), '', 'var(--secondary)') +
+    statCard('Average a week', money(avg), 'last ' + plural(nWeeks, 'week'), 'var(--good)') + statCard('Best month', money(best), 'of the last 6', 'var(--warn)') + '</div>' +
+    '<div class="grid g2 mb"><div class="card"><h3>📈 Scheduled challenges: saved vs plan</h3><div class="chart-box"><canvas id="chCum"></canvas></div><p class="muted small" style="margin-top:8px">Weekly, Friday, payday, monthly and daily challenges. The plan line adds up every box that was due.</p></div>' +
+    '<div class="card"><h3>📅 Saved each month</h3><div class="chart-box"><canvas id="chMonth"></canvas></div></div></div>' +
+    '<div class="grid g2"><div class="card"><h3>🧩 Where your savings came from</h3><div class="chart-box"><canvas id="chSplit"></canvas></div></div>' +
+    '<div class="card"><h3>💡 Your saving habits</h3><ul class="feat"><li>🔥 <span>Your streak: <b>' + plural(weekStreak(), 'week') + '</b> in a row with at least one deposit.</span></li><li>📆 <span>You save most often on <b>' + dn[bi] + '</b>.</span></li><li>🟩 <span><b>' + activeChallenges().reduce(function (a, c) { return a + chStats(c).doneN; }, 0) + '</b> boxes coloured in across your challenges.</span></li><li>🎯 <span>' + (best > 0 ? 'Your best month so far: <b>' + money(best) + '</b>. Beat it?' : 'Your first deposit starts the chart.') + '</span></li></ul></div></div>';
+  var pal = palette();
+  makeChart('chCum', { type: 'line', data: { labels: weeks, datasets: [{ label: 'Saved', data: cum, borderColor: pal[0], backgroundColor: pal[0] + '33', fill: true, tension: .3, pointRadius: 2 }, { label: 'Plan', data: plan, borderColor: pal[1], borderDash: [6, 5], pointRadius: 0, fill: false, tension: .3 }] }, options: { scales: { y: { ticks: { callback: moneyTick } } } } });
+  makeChart('chMonth', { type: 'bar', data: { labels: months, datasets: [{ label: 'Saved', data: mTot, backgroundColor: pal[0], borderRadius: 8 }] }, options: { plugins: { legend: { display: false } }, scales: { y: { ticks: { callback: moneyTick } } } } });
+  makeChart('chSplit', { type: 'doughnut', data: { labels: byCh.map(function (x) { return x.name; }), datasets: [{ data: byCh.map(function (x) { return x.v; }), backgroundColor: byCh.map(function (x) { return x.color; }), borderColor: cssVar('--surface'), borderWidth: 2 }] }, options: { cutout: '62%', plugins: { legend: { position: 'bottom' } } } });
+};
+
+/* ---------- Settings ---------- */
+var THEMES = [{ id: 'mint', name: 'Mint & Blush', c: ['#2BAE8C', '#F08FA8', '#F6FAF8'] }, { id: 'peach', name: 'Peach & Sky', c: ['#EE8A5B', '#4A9BC7', '#FCF8F5'] }, { id: 'lilac', name: 'Lilac & Honey', c: ['#8A6FD1', '#E8A93A', '#F9F7FD'] }, { id: 'dark', name: 'Dark Mode', c: ['#14181B', '#4FD1A8', '#F59AB2'] }];
+var CURRENCIES = [['$', '$ Dollar'], ['£', '£ Pound'], ['€', '€ Euro'], ['A$', 'A$ Australian dollar'], ['C$', 'C$ Canadian dollar'], ['NZ$', 'NZ$ New Zealand dollar'], ['R', 'R Rand'], ['₹', '₹ Rupee'], ['¥', '¥ Yen / Yuan'], ['kr ', 'kr Krona / Krone'], ['CHF ', 'CHF Franc'], ['₱', '₱ Peso'], ['S$', 'S$ Singapore dollar']];
+RENDER.settings = function () {
+  var s = state.settings, el = $('#p-settings');
+  el.innerHTML = '<div class="card mb"><h3>🎨 Colour theme</h3><div class="swatches">' + THEMES.map(function (t) { return '<button class="sw ' + (s.theme === t.id ? 'on' : '') + '" data-act="theme" data-v="' + t.id + '"><div class="dots">' + t.c.map(function (x) { return '<i style="background:' + x + ';border:1px solid rgba(0,0,0,.08)"></i>'; }).join('') + '</div>' + t.name + '</button>'; }).join('') + '</div></div>' +
+    '<div class="card mb"><h3>💱 Currency</h3><div class="row"><div class="field" style="max-width:320px"><label>Currency symbol</label><select data-set="currency">' + CURRENCIES.map(function (c) { return '<option value="' + esc(c[0]) + '"' + (s.currency === c[0] ? ' selected' : '') + '>' + esc(c[1]) + '</option>'; }).join('') + '</select></div></div><p class="muted small">Amounts in every challenge work in any currency. Only the symbol changes.</p></div>' +
+    '<div class="card mb"><h3>💾 Your data</h3><p class="muted small" style="margin-bottom:12px">Your savings are stored in this browser only. Nothing is sent anywhere. Download a backup now and then, and use it to move to another device.</p><div class="btn-row">' +
+    '<button class="btn" data-act="backup">⬇️ Download backup (JSON)</button><button class="btn sec" data-act="import">⬆️ Restore from backup</button><button class="btn ghost" data-act="csvMenu">📄 Export CSV</button></div>' +
+    '<div class="btn-row" style="margin-top:10px"><button class="btn ghost" data-act="resetDemo">↺ Reset to demo data</button><button class="btn danger" data-act="clearAll">🗑️ Clear all data</button></div></div>' +
+    '<div class="card"><h3>ℹ️ About</h3><p><b>Savings Challenge Tracker</b> v' + APP_VERSION + '</p><p class="muted small" style="margin-top:6px">Access code: <b>' + ACCESS_CODE + '</b> · No account, no subscription.</p><p class="muted small" style="margin-top:6px">Need help? See the Start Here guide that came with your download, or message the shop where you bought it.</p>' +
+    '<div class="btn-row" style="margin-top:10px"><button class="btn sm ghost" data-act="showWelcome">Show welcome tour again</button></div></div>';
+};
+
+function plural(n, w, p) { return fmtNum(n) + ' ' + (n === 1 ? w : (p || w + 's')); }
+
+/* ---------- actions ---------- */
+function mutate(fn, msg) { fn(); save(); render(); if (msg) toast(msg, 'success'); }
+function findBy(arr, id) { return arr.filter(function (x) { return x.id === id; })[0]; }
+function confetti() {
+  var box = $('#confetti'); if (!box) return; box.innerHTML = '';
+  var cols = COLORS.concat(['#FFD166', '#FFFFFF']);
+  for (var i = 0; i < 70; i++) { var c = document.createElement('i'); c.style.left = (Math.random() * 100) + '%'; c.style.background = cols[i % cols.length]; c.style.animationDelay = (Math.random() * .6) + 's'; c.style.transform = 'rotate(' + Math.random() * 180 + 'deg)'; box.appendChild(c); }
+  setTimeout(function () { box.innerHTML = ''; }, 2800);
+}
+function tickCell(cid, i, silent) {
+  var ch = findBy(state.challenges, cid); if (!ch || ch.cells[i] == null) return;
+  var before = chStats(ch).pct, wasOn = ch.done[i] != null;
+  if (wasOn) delete ch.done[i]; else ch.done[i] = todayStr();
+  if (pickCell && pickCell.cid === cid && pickCell.i === i) pickCell = null;
+  save(); render();
+  if (silent) return;
+  if (wasOn) { toast('Box un-ticked', 'info'); return; }
+  var after = chStats(ch);
+  var hit = [25, 50, 75, 100].filter(function (m) { return before < m && after.pct >= m; }).pop();
+  if (after.complete) { confetti(); toast('🏆 You finished ' + ch.name + '!', 'success'); }
+  else if (hit) { confetti(); toast('🎉 ' + hit + '% of ' + ch.name + ' done!', 'success'); }
+  else toast(ch.nospend ? 'No-spend day logged 🌿' : 'Saved ' + money(ch.cells[i]) + ' ✓  Total ' + money(totalSaved()), 'success');
+}
+var ACT = {
+  openNav: function () { document.body.classList.add('nav-open'); },
+  closeNav: function () { document.body.classList.remove('nav-open'); },
+  closeModal: closeModal,
+  modalBg: function (d, el, ev) { if (ev.target === el) closeModal(); },
+  tick: function (d) { tickCell(d.cid, +d.i); },
+  openCh: function (d) { state.selected = d.cid; save(); showPanel('challenges'); },
+  selCh: function (d) { state.selected = d.cid; pickCell = null; save(); render(); },
+  surprise: function (d) {
+    var ch = findBy(state.challenges, d.cid); if (!ch) return;
+    var open = ch.cells.map(function (a, i) { return i; }).filter(function (i) { return ch.done[i] == null; });
+    if (!open.length) { toast('Every box is already saved 🎉', 'info'); return; }
+    var i = open[Math.floor(Math.random() * open.length)];
+    pickCell = { cid: ch.id, i: i }; state.selected = ch.id;
+    if (currentPanel !== 'challenges') showPanel('challenges'); else render();
+    setTimeout(function () { var b = $('.cell.pick'); if (b && b.scrollIntoView) b.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60);
+    openModal('<div style="text-align:center;font-size:44px">🎲</div><h3 style="text-align:center">Your box: ' + money(ch.cells[i]) + '</h3><p class="lead" style="text-align:center">' + esc(ch.name) + ' · box #' + (i + 1) + '. Save it now, or pick again.</p><div class="foot" style="justify-content:center"><button class="btn ghost" data-act="surprise" data-cid="' + ch.id + '">Pick again</button><button class="btn" id="spSave">✓ I saved it</button></div>', function (m) {
+      $('#spSave', m).onclick = function () { closeModal(); tickCell(ch.id, i); };
+    });
+  },
+  startTpl: function (d) { startModal(d.t); },
+  editCh: function (d) { editChModal(findBy(state.challenges, d.cid)); },
+  archiveCh: function (d) { var ch = findBy(state.challenges, d.cid); mutate(function () { ch.archived = !ch.archived; if (ch.archived) { var a = activeChallenges()[0]; state.selected = a ? a.id : ch.id; } }, ch.archived ? 'Challenge is active again' : 'Challenge archived'); },
+  printCh: function () { ACT.print(); },
+  addGoal: function () { goalModal(null); }, editGoal: function (d) { goalModal(findBy(state.goals, d.id)); },
+  addExtra: function () { extraModal(null); }, editExtra: function (d) { extraModal(findBy(state.extras, d.id)); },
+  quickAdd: function () { quickModal(); },
+  theme: function (d) { mutate(function () { state.settings.theme = d.v; applyTheme(); }, 'Theme changed'); },
+  backup: exportJSON,
+  import: function () { $('#importFile').value = ''; $('#importFile').click(); },
+  csvMenu: function () {
+    openModal('<h3>📄 Export CSV</h3><p class="lead">Opens in Excel, Numbers or Google Sheets.</p><div class="btn-row" style="flex-direction:column">' +
+      [['deposits', '💰 Every deposit'], ['challenges', '🎯 Challenge summary'], ['boxes', '🟩 Every box in every challenge'], ['goals', '🏝️ Savings goals']].map(function (x) { return '<button class="btn ghost" data-act="csv" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') +
+      '</div><div class="foot"><button class="btn ghost" data-act="closeModal">Close</button></div>');
+  },
+  csv: function (d) { exportCSV(d.v); },
+  print: function () { $('#printDate').textContent = 'Generated ' + new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }); window.print(); },
+  resetDemo: function () { confirmModal('Reset to demo data?', 'This replaces everything with the sample challenges. Download a backup first if you want to keep your own data.', 'Reset to demo', function () { var th = state.settings.theme, cur = state.settings.currency; state = generateDummyData(); state.settings.theme = th; state.settings.currency = cur; save(true); render(); toast('Demo data loaded', 'info'); }, true); },
+  clearAll: function () { confirmModal('Clear all data?', 'This deletes every challenge, goal and deposit in this browser. It can’t be undone unless you have a backup.', 'Yes, clear everything', function () { var th = state.settings.theme, cur = state.settings.currency; state = emptyState(); state.settings.theme = th; state.settings.currency = cur; save(true); showPanel('library'); toast('All clear. Pick your first challenge.', 'warning'); }, true); },
+  showWelcome: welcome
+};
+
+/* ---------- modals ---------- */
+function goalOptions(cur) { return [{ v: '', l: 'No goal' }].concat(state.goals.map(function (g) { return { v: g.id, l: g.emoji + ' ' + g.name }; })); }
+function swatchPicker(cur) { return '<div class="field"><label>Colour</label><div class="swatch-pick" id="swPick">' + COLORS.map(function (c) { return '<button type="button" data-c="' + c + '" class="' + (c === cur ? 'on' : '') + '" style="background:' + c + '" aria-label="Colour ' + c + '"></button>'; }).join('') + '</div></div>'; }
+function bindSwatch(m, cb) { $$('#swPick button', m).forEach(function (b) { b.onclick = function () { $$('#swPick button', m).forEach(function (z) { z.classList.toggle('on', z === b); }); cb(b.dataset.c); }; }); }
+function startModal(tid) {
+  var T = tpl(tid), t = todayStr(), color = COLORS[state.challenges.length % COLORS.length];
+  var startDef = (T.id === 'friday' && parseD(t).getMonth() === 11) ? challengeYear() + '-01-01' : t;
+  var h = '<h3>' + T.emoji + ' ' + esc(T.name) + '</h3><p class="lead">' + esc(T.blurb) + '</p><form id="stForm" novalidate>' +
+    '<div class="field"><label>Name</label><input name="name" value="' + esc(T.id === 'friday' ? 'Save ' + fmtNum(challengeYear()) + ' in ' + challengeYear() : T.name) + '"></div>' +
+    '<div class="row"><div class="field"><label>Start date</label><input name="start" type="date" value="' + startDef + '"></div><div class="field"><label>Emoji</label><input name="emoji" value="' + esc(T.emoji) + '" style="max-width:90px"></div></div>' +
+    T.params.map(function (q) { var v = paramDefault(q, t); return q.type === 'check' ? '<label class="field" style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" name="' + q.k + '"' + (v ? ' checked' : '') + ' style="width:22px;height:22px;min-height:0"> <span style="font-weight:600">' + esc(q.label) + '</span></label>' : '<div class="field"><label>' + esc(q.label) + '</label><input name="' + q.k + '" type="number" inputmode="decimal" step="0.01" value="' + esc(v) + '"></div>'; }).join('') +
+    (T.custom ? '<div class="row"><div class="field"><label>How often</label><select name="cadence">' + ['weekly', 'biweekly', 'monthly', 'daily', 'friday', 'any'].map(function (c) { return '<option value="' + c + '">' + esc(CAD_LABEL[c]) + '</option>'; }).join('') + '</select></div><div class="field"><label>Box amounts</label><select name="style"><option value="mixed">Mixed (fun)</option><option value="equal">All the same</option><option value="increasing">Growing</option></select></div></div>' : '') +
+    '<div class="field"><label>What is it for?</label><select name="goalId">' + goalOptions().map(function (o) { return '<option value="' + o.v + '">' + esc(o.l) + '</option>'; }).join('') + '</select></div>' + swatchPicker(color) +
+    '<div class="preview-total" id="stPrev"></div></form><div class="foot"><button class="btn ghost" data-act="closeModal">Cancel</button><button class="btn" id="stGo">Start challenge</button></div>';
+  openModal(h, function (m) {
+    var form = $('#stForm', m);
+    bindSwatch(m, function (c) { color = c; });
+    var read = function () { var p = {}; T.params.forEach(function (q) { var el = form.elements[q.k]; p[q.k] = q.type === 'check' ? el.checked : num(el.value); }); if (T.custom) p.style = form.elements.style.value; return p; };
+    var prev = function () {
+      var p = read(), cells = T.build(p), tot = sumArr(cells), cad = T.custom ? form.elements.cadence.value : T.cadence;
+      var end = cad === 'any' ? '' : ' · last box ' + niceDate(dueDate({ start: form.elements.start.value || t, cadence: cad }, cells.length - 1), { day: 'numeric', month: 'short', year: 'numeric' });
+      $('#stPrev', m).textContent = (T.nospend ? plural(cells.length, 'day') + (tot > 0 ? ' · up to ' + money(tot) + ' moved to savings' : '') : plural(cells.length, 'box', 'boxes') + ' · saves ' + money(tot)) + end;
+    };
+    form.addEventListener('input', prev); form.addEventListener('change', prev); prev();
+    $('#stGo', m).onclick = function () {
+      var p = read(), cells = T.build(p);
+      if (!cells.length || (!T.nospend && sumArr(cells) <= 0)) { toast('Check the amounts first', 'warning'); return; }
+      var ch = { id: uid(), tpl: T.id, name: form.elements.name.value.trim() || T.name, emoji: form.elements.emoji.value.trim() || T.emoji, color: color, cadence: T.custom ? form.elements.cadence.value : T.cadence, nospend: !!T.nospend,
+        start: form.elements.start.value || t, cells: cells, done: {}, goalId: form.elements.goalId.value, archived: false, params: p, created: t };
+      closeModal();
+      mutate(function () { state.challenges.push(ch); state.selected = ch.id; }, 'Challenge started 🚀');
+      showPanel('challenges');
+    };
+  });
+}
+function editChModal(ch) {
+  var color = ch.color;
+  var h = '<h3>Edit challenge</h3><form id="edForm" novalidate><div class="field"><label>Name</label><input name="name" value="' + esc(ch.name) + '"></div><div class="row"><div class="field"><label>Emoji</label><input name="emoji" value="' + esc(ch.emoji) + '"></div><div class="field"><label>Start date</label><input name="start" type="date" value="' + esc(ch.start) + '"></div></div>' +
+    '<div class="field"><label>What is it for?</label><select name="goalId">' + goalOptions().map(function (o) { return '<option value="' + o.v + '"' + (o.v === (ch.goalId || '') ? ' selected' : '') + '>' + esc(o.l) + '</option>'; }).join('') + '</select></div>' + swatchPicker(color) +
+    '<p class="muted small">To change the amounts, start a new challenge from the library. Your ticked boxes here stay as they are.</p></form>' +
+    '<div class="foot"><button class="btn danger" id="edDel" style="margin-right:auto">Delete</button><button class="btn ghost" data-act="closeModal">Cancel</button><button class="btn" id="edSave">Save</button></div>';
+  openModal(h, function (m) {
+    var f = $('#edForm', m); bindSwatch(m, function (c) { color = c; });
+    $('#edSave', m).onclick = function () { closeModal(); mutate(function () { ch.name = f.elements.name.value.trim() || ch.name; ch.emoji = f.elements.emoji.value.trim() || ch.emoji; ch.start = f.elements.start.value || ch.start; ch.goalId = f.elements.goalId.value; ch.color = color; }, 'Challenge saved'); };
+    $('#edDel', m).onclick = function () { closeModal(); confirmModal('Delete ' + ch.name + '?', 'Its boxes and their deposits are removed from your totals. Archive it instead if you want to keep the history.', 'Delete challenge', function () { mutate(function () { state.challenges = state.challenges.filter(function (c) { return c.id !== ch.id; }); state.selected = ''; }, 'Challenge deleted'); }, true); };
+  });
+}
+function goalModal(g) {
+  var isNew = !g, color = g ? g.color : COLORS[state.goals.length % COLORS.length];
+  var h = '<h3>' + (isNew ? '＋ New goal' : 'Edit goal') + '</h3><form id="gForm" novalidate><div class="row"><div class="field" style="max-width:90px"><label>Emoji</label><input name="emoji" value="' + esc(g ? g.emoji : '🎯') + '"></div><div class="field"><label>Goal name</label><input name="name" value="' + esc(g ? g.name : '') + '" placeholder="e.g. Emergency fund"></div></div>' +
+    '<div class="row"><div class="field"><label>Target amount</label><input name="target" type="number" inputmode="decimal" step="0.01" value="' + esc(g ? g.target : '') + '"></div><div class="field"><label>Already saved before this app</label><input name="start" type="number" inputmode="decimal" step="0.01" value="' + esc(g ? g.start || 0 : 0) + '"></div></div>' + swatchPicker(color) + '</form>' +
+    '<div class="foot">' + (isNew ? '' : '<button class="btn danger" id="gDel" style="margin-right:auto">Delete</button>') + '<button class="btn ghost" data-act="closeModal">Cancel</button><button class="btn" id="gSave">Save</button></div>';
+  openModal(h, function (m) {
+    var f = $('#gForm', m); bindSwatch(m, function (c) { color = c; });
+    $('#gSave', m).onclick = function () {
+      var o = { emoji: f.elements.emoji.value.trim() || '🎯', name: f.elements.name.value.trim(), target: num(f.elements.target.value), start: num(f.elements.start.value), color: color };
+      if (!o.name) { toast('Give the goal a name', 'warning'); return; } if (o.target <= 0) { toast('Add a target amount', 'warning'); return; }
+      closeModal(); mutate(function () { if (isNew) { o.id = uid(); state.goals.push(o); } else Object.assign(g, o); }, 'Goal saved');
+    };
+    if (!isNew) $('#gDel', m).onclick = function () { closeModal(); mutate(function () { state.goals = state.goals.filter(function (z) { return z.id !== g.id; }); state.challenges.forEach(function (c) { if (c.goalId === g.id) c.goalId = ''; }); state.extras.forEach(function (x) { if (x.goalId === g.id) x.goalId = ''; }); }, 'Goal deleted'); };
+  });
+}
+function extraModal(x) {
+  var isNew = !x;
+  var h = '<h3>' + (isNew ? '➕ Extra deposit' : 'Edit deposit') + '</h3><p class="lead">Money you saved outside a challenge: a refund, round-ups, a side job.</p><form id="xForm" novalidate>' +
+    '<div class="field"><label>Amount</label><input name="amount" class="big-amt" type="number" inputmode="decimal" step="0.01" placeholder="0.00" value="' + esc(x ? x.amount : '') + '"></div>' +
+    '<div class="row"><div class="field"><label>What was it?</label><input name="note" value="' + esc(x ? x.note : '') + '" placeholder="e.g. Tax refund"></div><div class="field" style="max-width:170px"><label>Date</label><input name="date" type="date" value="' + esc(x ? x.date : todayStr()) + '"></div></div>' +
+    '<div class="field"><label>Goal</label><select name="goalId">' + goalOptions().map(function (o) { return '<option value="' + o.v + '"' + (x && o.v === (x.goalId || '') ? ' selected' : '') + '>' + esc(o.l) + '</option>'; }).join('') + '</select></div></form>' +
+    '<div class="foot">' + (isNew ? '' : '<button class="btn danger" id="xDel" style="margin-right:auto">Delete</button>') + '<button class="btn ghost" data-act="closeModal">Cancel</button><button class="btn" id="xSave">Save</button></div>';
+  openModal(h, function (m) {
+    var f = $('#xForm', m);
+    $('#xSave', m).onclick = function () {
+      var o = { amount: round2(num(f.elements.amount.value)), note: f.elements.note.value.trim(), date: f.elements.date.value || todayStr(), goalId: f.elements.goalId.value };
+      if (o.amount <= 0) { toast('Type an amount first', 'warning'); return; }
+      closeModal(); mutate(function () { if (isNew) { o.id = uid(); state.extras.push(o); } else Object.assign(x, o); }, 'Deposit saved. Total ' + money(totalSaved() + (isNew ? o.amount : 0)));
+    };
+    if (!isNew) $('#xDel', m).onclick = function () { closeModal(); mutate(function () { state.extras = state.extras.filter(function (z) { return z.id !== x.id; }); }, 'Deposit deleted'); };
+  });
+}
+function quickModal() {
+  var act = activeChallenges().filter(function (c) { return !chStats(c).complete; });
+  var rows = act.map(function (c) {
+    var nx = nextCell(c), label = c.cadence === 'any' ? '🎲 Pick a box' : nx == null ? 'All done' : (c.nospend ? 'Log ' + cellLabel(c, nx) : 'Save ' + money(c.cells[nx]));
+    return '<li><span class="dot" style="background:' + c.color + '"></span><div class="grow"><div class="t">' + esc(c.emoji + ' ' + c.name) + '</div><div class="s">' + (c.cadence === 'any' ? 'Any order' : nx == null ? '' : esc(cellLabel(c, nx)) + ' · due ' + esc(niceDate(dueDate(c, nx)))) + '</div></div>' +
+      (c.cadence === 'any' ? '<button class="btn sm sec" data-qa="pick" data-cid="' + c.id + '">' + label + '</button>' : nx == null ? '' : '<button class="btn sm" data-qa="tick" data-cid="' + c.id + '" data-i="' + nx + '">' + esc(label) + '</button>') + '</li>';
+  }).join('');
+  openModal('<h3>＋ Save something</h3><p class="lead">Colour in the next box of a challenge, or log an extra deposit.</p>' + (rows ? '<ul class="list">' + rows + '</ul>' : '<div class="empty">No active challenges. Start one in the library.</div>') +
+    '<div class="foot"><button class="btn ghost" data-act="closeModal">Close</button><button class="btn sec" id="qaExtra">➕ Extra deposit</button></div>', function (m) {
+    $('#qaExtra', m).onclick = function () { closeModal(); extraModal(null); };
+    $$('[data-qa]', m).forEach(function (b) { b.onclick = function () { closeModal(); if (b.dataset.qa === 'pick') ACT.surprise({ cid: b.dataset.cid }); else tickCell(b.dataset.cid, +b.dataset.i); }; });
+  });
+}
+function welcome() {
+  openModal('<div style="text-align:center;font-size:44px">🐷</div><h3 style="text-align:center">Welcome to your Savings Challenge Tracker</h3><p class="lead" style="text-align:center">Every popular savings challenge in one place. Tap a box each time you save, and watch your total, streak and goals grow.</p>' +
+    '<ul class="feat"><li>📚 <span><b>11 challenges</b>: 52-week, 100 envelopes, Friday, paycheck, no-spend and more, or build your own</span></li><li>🟩 <span><b>Colour in boxes</b> with one tap, and see what’s due this week</span></li><li>🎲 <span><b>Surprise me</b> picks your next envelope for you</span></li><li>🏝️ <span><b>Goals and insights</b>: see what you’re saving for and how you’re tracking</span></li><li>🔒 <span>Private: your data stays in this browser. No account, no subscription</span></li></ul>' +
+    '<p class="muted small" style="text-align:center">It’s filled with sample challenges so you can explore. When you’re ready, go to Settings → Clear all data and start your own.</p><div class="foot" style="justify-content:center"><button class="btn" id="wGo">Get started</button></div>', function (m) {
+    $('#wGo', m).onclick = function () { try { localStorage.setItem(WELCOME_KEY, '1'); } catch (e) {} closeModal(); };
+  });
+}
+
+/* ---------- import / export ---------- */
+function download(name, text, type) {
+  var blob = new Blob([text], { type: type }); var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 200);
+}
+function exportJSON() { download('safe-to-spend-backup-' + todayStr() + '.json', JSON.stringify(state, null, 2), 'application/json'); toast('Backup downloaded', 'success'); }
+function csvCell(v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+function toCSV(headers, rows) { return [headers].concat(rows).map(function (r) { return r.map(csvCell).join(','); }).join('\n'); }
+function exportJSON() { download('savings-challenge-backup-' + todayStr() + '.json', JSON.stringify(state, null, 2), 'application/json'); toast('Backup downloaded', 'success'); }
+function buildCSV(kind) {
+  if (kind === 'deposits') return toCSV(['Date', 'What', 'Goal', 'Amount'], deposits().slice().reverse().map(function (d) { return [d.date, d.what.replace(/^\S+\s/, ''), goalName(d.goalId).replace(/^\S+\s/, ''), d.amount.toFixed(2)]; }));
+  if (kind === 'challenges') return toCSV(['Challenge', 'Schedule', 'Start', 'Boxes', 'Boxes saved', 'Goal amount', 'Saved', 'Left', 'Percent'], state.challenges.map(function (c) { var s = chStats(c); return [c.name, CAD_SHORT[c.cadence], c.start, s.n, s.doneN, s.total.toFixed(2), s.saved.toFixed(2), s.left.toFixed(2), Math.round(s.pct)]; }));
+  if (kind === 'goals') return toCSV(['Goal', 'Target', 'Saved', 'Percent'], state.goals.map(function (g) { var sv = goalSaved(g); return [g.name, num(g.target).toFixed(2), sv.toFixed(2), g.target ? Math.round(sv / g.target * 100) : 0]; }));
+  var rows = []; state.challenges.forEach(function (c) { c.cells.forEach(function (a, i) { rows.push([c.name, i + 1, cellLabel(c, i), num(a).toFixed(2), dueDate(c, i) || '', c.done[i] || '']); }); });
+  return toCSV(['Challenge', 'Box', 'Label', 'Amount', 'Due', 'Saved on'], rows);
+}
+function exportCSV(kind) { download('savings-challenge-' + kind + '-' + todayStr() + '.csv', buildCSV(kind), 'text/csv'); toast('CSV downloaded', 'success'); }
+function importText(text) {
+  var o; try { o = JSON.parse(text); } catch (e) { toast('That file isn’t a valid backup', 'error'); return false; }
+  if (!o || typeof o !== 'object' || !o.settings || !Array.isArray(o.challenges)) { toast('That file isn’t a Savings Challenge backup', 'error'); return false; }
+  state = normalise(o); applyTheme(); save(true); render(); toast('Backup restored', 'success'); return true;
+}
+function applyTheme() { document.body.setAttribute('data-theme', state.settings.theme || 'mint'); }
+
+/* ---------- events ---------- */
+document.addEventListener('click', function (ev) {
+  var nav = ev.target.closest('[data-nav]');
+  if (nav) { showPanel(nav.dataset.nav); return; }
+  var el = ev.target.closest('[data-act]');
+  if (el && ACT[el.dataset.act]) ACT[el.dataset.act](el.dataset, el, ev);
+});
+document.addEventListener('change', function (ev) {
+  var t = ev.target;
+  if (t.dataset.set) { mutate(function () { state.settings[t.dataset.set] = t.value; }); return; }
+  if (t.id === 'logFilter') { logFilter = t.value; render(); return; }
+  if (t.id === 'importFile' && t.files && t.files[0]) {
+    var f = t.files[0];
+    confirmModal('Restore this backup?', 'This replaces everything in this browser with the backup “' + f.name + '”.', 'Restore', function () { var r = new FileReader(); r.onload = function () { importText(r.result); }; r.readAsText(f); });
+  }
+});
+document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { closeModal(); document.body.classList.remove('nav-open'); } });
+window.addEventListener('beforeprint', function () { $('#printDate').textContent = 'Generated ' + new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }); });
+var resizeT; window.addEventListener('resize', function () { clearTimeout(resizeT); resizeT = setTimeout(function () { if (['goals', 'insights'].indexOf(currentPanel) >= 0) render(); }, 250); });
+
+/* ---------- gate & start ---------- */
+function unlock() {
+  document.body.classList.remove('locked'); $('#gate').classList.add('hidden');
+  render();
+  var seen = null; try { seen = localStorage.getItem(WELCOME_KEY); } catch (e) {}
+  if (!seen) welcome();
+}
+function tryCode() {
+  var v = $('#gateInput').value.trim().toUpperCase();
+  if (v === ACCESS_CODE) { try { localStorage.setItem(UNLOCK_KEY, '1'); } catch (e) {} $('#gateErr').textContent = ''; unlock(); }
+  else { $('#gateErr').textContent = 'That code doesn’t match. Check the PDF that came with your download.'; }
+}
+function init() {
+  load(); applyTheme();
+  $('#gateBtn').onclick = tryCode;
+  $('#gateInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') tryCode(); });
+  var ok = null; try { ok = localStorage.getItem(UNLOCK_KEY); } catch (e) {}
+  if (ok === '1') unlock(); else setTimeout(function () { $('#gateInput').focus(); }, 50);
+}
+window.app = { get state() { return state; }, set state(v) { state = v; }, save: save, render: render, showPanel: showPanel, chStats: chStats, splitGoal: splitGoal, TEMPLATES: TEMPLATES, dueDate: dueDate, deposits: deposits, totalSaved: totalSaved, buildCSV: buildCSV, importText: importText, generateDummyData: generateDummyData, tickCell: tickCell, weekStreak: weekStreak, goalSaved: goalSaved, ACT: ACT };
+init();
+</script>
+</body>
+</html>
